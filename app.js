@@ -1,4 +1,4 @@
-import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, shareUrl, isEventId, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, checkProfile, historyStatus, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword } from "./lib.js?v=20261124-21";
+import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, shareUrl, isEventId, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, checkProfile, historyStatus, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword } from "./lib.js?v=20261124-22";
 
 const config = window.CRM_CONFIG || {};
 const live = !config.demoMode && config.supabaseUrl && config.supabasePublishableKey;
@@ -153,6 +153,8 @@ const canRosterOf=e=>canSeeEventRoster(who(),e);
 // 名單頁（含繳費狀態）：只被指派「操作報到」、沒勾「看名單」的志工不開名單頁，只用報到頁
 const canRosterPageOf=e=>["roster","checkin","payments","events"].some(p=>hasOrgPerm(who(),eventOrg(e),p))||Boolean(assignmentFor(who(),e.id)?.can_view_roster);
 const canCheckinOf=e=>canCheckinEvent(who(),e);
+// 審核報名（錄取／候補／不錄取／遞補）：那場活動單位的「名單」或「活動管理」，或被指派可看名單的志工。區域範圍已由名單本身過濾；伺服器端 set_registration_review 才是真正把關。
+const canReviewReg=e=>Boolean(e)&&(hasOrgPerm(who(),eventOrg(e),"roster")||hasOrgPerm(who(),eventOrg(e),"events")||Boolean(assignmentFor(who(),e.id)?.can_view_roster));
 // 活動名單匯出（下載成檔案）：那場活動單位的「活動名單匯出」，跟登記繳費分開（2026-11-20）
 const canExportOf=e=>hasOrgPerm(who(),eventOrg(e),"export");
 const canAssignOf=e=>canAssignIn(who(),eventOrg(e));
@@ -524,6 +526,61 @@ async function saveRegPay(data){
   else { const r=state.registrations.find(x=>x.id===data.reg_id); if(r){ Object.assign(r,patch); syncFeeDemo(r); tagPaidCourseDemo(r); } }
   audit("更新報名繳費",PAY_LABELS[status]); persist(); closeModal(); render(); toast("已儲存繳費紀錄");
 }
+// ───── 審核報名（B08-09）：錄取／候補／不錄取／遞補＋內部備註＋批次 ─────
+const REVIEW_ACTION_LABEL={accepted:"錄取",waitlisted:"候補",rejected:"不錄取"};
+function regReviewForm(regId,eventId,status){
+  if(!REVIEW_ACTION_LABEL[status]) return;
+  const r=roster().find(x=>(x.registration_id||x.id)===regId), e=state.events.find(ev=>ev.id===eventId);
+  if(!r||!e||!canReviewReg(e)) return toast("沒有權限");
+  const act=status==="accepted"&&r.review_status==="waitlisted"?"遞補錄取":REVIEW_ACTION_LABEL[status];
+  modal(`<h2>${act}</h2><p>${escapeHtml(r.name)} ${escapeHtml(r.member_no||"")}</p><form id="reviewForm"><input type="hidden" name="reg_id" value="${escapeHtml(regId)}"><input type="hidden" name="event_id" value="${escapeHtml(eventId)}"><input type="hidden" name="status" value="${escapeHtml(status)}"><div class="form-grid">
+    <div class="field full"><label>內部備註（選填，只有工作人員看得到）</label><textarea name="note" maxlength="500">${escapeHtml(r.review_note||"")}</textarea></div>
+    <button class="field full">確認${act}</button></div></form>`);
+}
+// 套用一筆審核；回傳錯誤字串或 null。不重新載入、不 persist、不 toast（由呼叫者統一處理，批次才不會洗版）。
+async function applyReview(regId,eventId,status,note){
+  const e=state.events.find(ev=>ev.id===eventId); if(!e||!canReviewReg(e)) return "沒有權限";
+  if(!REVIEW_ACTION_LABEL[status]) return "狀態不正確";
+  if(live){
+    const {error}=await supabase.rpc("set_registration_review",{p_registration_id:regId,p_status:status,p_note:note==null?null:note});
+    if(error){ const m=error.message||""; return m.includes("FORBIDDEN")?"你沒有審核這場名單的權限":m.includes("EVENT_FULL")?"正式名額已滿，請先遞補或調整名額":m.includes("FEE_PLAN_FULL")?"這個費用方案名額已滿":("儲存失敗："+m); }
+    return null;
+  }
+  const err=demoReview(regId,status); if(err) return err;
+  const r=state.registrations.find(x=>x.id===regId);
+  if(r&&note!=null) r.review_note=(note&&note.trim())?note.trim().slice(0,500):null;
+  return null;
+}
+// 展示版模擬 set_registration_review 的名額防呆（錄取／遞補時再驗活動名額與方案名額）
+function demoReview(regId,status){
+  const r=state.registrations.find(x=>x.id===regId); if(!r) return "找不到這筆報名";
+  if(status==="accepted"&&!r.cancelled_at&&["pending","waitlisted","rejected"].includes(r.review_status)){
+    const occupied=x=>!x.cancelled_at&&(x.review_status==null||x.review_status==="accepted");
+    const occ=state.registrations.filter(x=>x.event_id===r.event_id&&occupied(x)).length;
+    const e=state.events.find(ev=>ev.id===r.event_id);
+    if(e&&occ>=e.capacity) return "正式名額已滿，請先遞補或調整名額";
+    if(r.fee_plan_id){ const p=(state.fee_plans||[]).find(x=>x.id===r.fee_plan_id);
+      if(p&&p.quota!=null){ const taken=state.registrations.filter(x=>x.fee_plan_id===p.id&&occupied(x)).length; if(taken>=p.quota) return "這個費用方案名額已滿"; } }
+  }
+  r.review_status=status; r.review_at=new Date().toISOString();
+  return null;
+}
+async function submitRegReview(data){
+  const err=await applyReview(data.reg_id,data.event_id,data.status,data.note||"");
+  if(err) return toast(err);
+  if(live) await loadLiveData(); else persist();
+  audit("審核報名",REVIEW_ACTION_LABEL[data.status]||data.status); closeModal(); render(); toast(`已${REVIEW_ACTION_LABEL[data.status]||"處理"}`);
+}
+async function regReviewBatch(eventId,status){
+  const e=state.events.find(ev=>ev.id===eventId); if(!e||!canReviewReg(e)) return toast("沒有權限");
+  if(!REVIEW_ACTION_LABEL[status]) return;
+  const ids=[...reviewPick]; if(!ids.length) return toast("請先勾選要處理的報名");
+  let ok=0, fail=0;
+  for(const rid of ids){ const err=await applyReview(rid,eventId,status,null); err?fail++:ok++; }
+  if(live) await loadLiveData(); else persist();
+  reviewPick=new Set(); audit("批次審核報名",`${REVIEW_ACTION_LABEL[status]} ${ok} 筆`); render();
+  toast(`已${REVIEW_ACTION_LABEL[status]} ${ok} 筆${fail?`，${fail} 筆未成功（名額滿或無權限）`:""}`);
+}
 // 展示版模擬資料庫觸發器：課程已繳費就貼「課程名稱 已繳費」標籤（正式站由 tag_paid_course 處理）
 function tagPaidCourseDemo(r){
   const e=state.events.find(x=>x.id===r.event_id), c=state.contacts.find(x=>x.id===r.contact_id); if(!e||!c||kindOf(e)!=="course") return;
@@ -546,13 +603,22 @@ function registerFeeDemo(r){
   syncFeeDemo(r);
 }
 // demo：plans 模式驗證方案（回傳 {plan} 或 {error}），用於鎖金額快照
-function demoPlanSnapshot(event,fee_plan_id){
+function demoPlanSnapshot(event,fee_plan_id,checkQuota=true){
   const plan=plansForEvent(state.fee_plans,event).find(p=>p.id===fee_plan_id);
   if(!plan) return {error:"請先選擇費用方案"};
   if(plan.opens_at&&new Date()<new Date(plan.opens_at)) return {error:"這個費用方案目前未開放"};
   if(plan.closes_at&&new Date()>new Date(plan.closes_at)) return {error:"這個費用方案目前未開放"};
-  if(plan.quota!=null&&state.registrations.filter(r=>r.fee_plan_id===plan.id&&!r.cancelled_at).length>=plan.quota) return {error:"這個費用方案名額已滿，請選其他方案"};
+  // 只在「會立刻佔名額」時擋方案名額（候補／審核中不擋）；佔名額＝未取消且 null/accepted
+  if(checkQuota&&plan.quota!=null&&state.registrations.filter(r=>r.fee_plan_id===plan.id&&!r.cancelled_at&&(r.review_status==null||r.review_status==="accepted")).length>=plan.quota) return {error:"這個費用方案名額已滿，請選其他方案"};
   return {plan};
+}
+// 展示版：決定一筆新報名的審核狀態（對應資料庫 decide_review_status）。回傳 null/pending/waitlisted，或 "__FULL__" 表示額滿擋下。
+function demoDecideReview(event,needed){
+  if(event.signup_mode==="review") return "pending";
+  const occ=state.registrations.filter(r=>r.event_id===event.id&&!r.cancelled_at&&(r.review_status==null||r.review_status==="accepted")).length;
+  if(occ+needed<=event.capacity) return null;
+  if(event.waitlist_on) return "waitlisted";
+  return "__FULL__";
 }
 // 活動／課程管理右上角「匯出」：只列這一頁的類別，勾選一或多場（可依狀態、關鍵字篩選），合併成一個 CSV；多場時每列前面加名稱與日期
 function exportPicker(kind){
@@ -630,17 +696,24 @@ function exportRoster(ids){
 let rosterView={event:null,q:"",status:"",pay:""};
 const ROSTER_STATUS={attended:"已報到",waiting:"已報名、未報到",cancelled:"已取消"};
 const rosterStatusOf=r=>r.cancelled_at?"cancelled":r.attendance_status==="attended"?"attended":"waiting";
+// 審核／候補（B08-09）：報名的審核狀態（與報到狀態分開）
+const REVIEW_LABELS={pending:"審核中",accepted:"已錄取",waitlisted:"候補",rejected:"未錄取"};
+const REVIEW_PILLCLS={pending:"warn",accepted:"",waitlisted:"warn",rejected:"off"};
+const reviewOn=e=>Boolean(e)&&(e.signup_mode==="review"||e.waitlist_on);  // 這場活動要不要顯示審核／候補欄
+let reviewPick=new Set();  // 名單頁批次審核勾選
 function rosterPage(){
   const id=query().get("event"), e=visibleEvents().find(x=>x.id===id);
   if(e&&!canRosterPageOf(e)) return `${pageHead("報名名單","這場活動只開放活動資訊，名單只有主辦單位與被指派的志工看得到。",`<a class="button secondary" href="#events">回活動管理</a>`)}`;
   if(!e) return `${pageHead("報名名單","找不到這場活動，可能已刪除。",`<a class="button secondary" href="#events">回免費活動管理</a>`)}`;
-  if(rosterView.event!==id) rosterView={event:id,q:"",status:"",pay:"",ans:""};
+  if(rosterView.event!==id){ rosterView={event:id,q:"",status:"",pay:"",ans:"",review:""}; reviewPick=new Set(); }
   const form=cleanForm(e.form||{}), hasForm=formEnabled(form), qs=form.questions;
   const K=KIND_LABELS[kindOf(e)], home=KIND_ROUTES[kindOf(e)], free=isFreeEvent(e); // 免費活動／課程不顯示繳費
   const order={attended:0,waiting:1,cancelled:2};
   let regs=roster().filter(r=>r.event_id===id).sort((a,b)=>order[rosterStatusOf(a)]-order[rosterStatusOf(b)]||String(a.registered_at||"").localeCompare(String(b.registered_at||"")));
   // 有家人一起報名時，同一家排在一起（報名人在前）
   if(regs.some(r=>r.group_id)) regs=groupRoster(regs);
+  // 審核制／候補：未取消者依審核狀態排序（審核中→候補→已錄取→未錄取），待處理的排前面
+  if(reviewOn(e)){ const ro={pending:0,waitlisted:1,accepted:2,rejected:3}; regs=[...regs].sort((a,b)=>(a.cancelled_at?9:ro[a.review_status]??4)-(b.cancelled_at?9:ro[b.review_status]??4)); }
   // 依答案篩選（例如交通安排＝台中高鐵站），值是「題目 id｜選項」
   const [ansQ,...ansRest]=(rosterView.ans||"").split("|"), ansV=ansRest.join("|");
   const allRegs=regs; if(ansQ&&ansV) regs=filterByAnswer(regs,ansQ,ansV);
@@ -654,23 +727,37 @@ function rosterPage(){
   const actions=`<a class="button secondary" href="#${home}">回${K}管理</a>${canCheckinOf(e)?`<a class="button secondary" href="#checkin?event=${e.id}">到報到頁</a>`:""}${canExportOf(e)?`<button class="secondary" data-action="export-one" data-id="${e.id}">匯出 CSV</button>`:""}${hasForm&&fullPii()&&canSeeEventRoster(who(),e)?`<button class="secondary" data-action="export-insurance" data-id="${e.id}">投保名單</button>`:""}`;
   // 有「完整個資」或「看完整手機」的人看完整手機，其他人只看後三碼
   const rosterPhone=r=>{ const p=phoneOk()?state.contacts.find(x=>x.id===r.contact_id)?.phone:""; return p&&!String(p).includes("*")?displayPhone(p):(r.phone_last3||"---"); };
+  // 審核／候補（B08-09）：這場要顯示審核欄嗎、我能不能審
+  const rv=reviewOn(e), canRev=canReviewReg(e), regIdOf=r=>r.registration_id||r.id;
+  const reviewCell=r=>{ const s=r.review_status;
+    const pill=s?`<span class="pill ${REVIEW_PILLCLS[s]}">${REVIEW_LABELS[s]}</span>`:`<span class="muted">—</span>`;
+    const note=r.review_note?`<br><small class="muted">備註：${escapeHtml(r.review_note)}</small>`:"";
+    const btn=(st,label,cls)=>s===st?"":`<button class="${cls} small" data-action="reg-review" data-id="${regIdOf(r)}" data-event="${id}" data-status="${st}">${label}</button>`;
+    const btns=(canRev&&!r.cancelled_at)?`<div class="actions" style="margin-top:4px;gap:4px;flex-wrap:wrap">${btn("accepted",s==="waitlisted"?"遞補":"錄取","secondary")}${btn("waitlisted","候補","secondary")}${btn("rejected","不錄取","danger")}</div>`:"";
+    return `<td>${pill}${note}${btns}</td>`; };
+  const pickCell=r=>(canRev&&!r.cancelled_at)?`<td><input type="checkbox" data-review-pick="${regIdOf(r)}" ${reviewPick.has(regIdOf(r))?"checked":""} aria-label="選取 ${escapeHtml(r.name)}"></td>`:`<td></td>`;
   const row=r=>{ const st=rosterStatusOf(r);
-    return `<tr data-roster-row data-status="${st}" data-pay="${escapeHtml(r.payment_status||"pending")}" data-search="${escapeHtml([r.name,r.member_no,r.phone_last3,r.region_name].join(" ").toLowerCase())}">
+    return `<tr data-roster-row data-status="${st}" data-review="${escapeHtml(r.review_status||"")}" data-pay="${escapeHtml(r.payment_status||"pending")}" data-search="${escapeHtml([r.name,r.member_no,r.phone_last3,r.region_name].join(" ").toLowerCase())}">
+      ${rv?pickCell(r):""}
       <td><strong>${escapeHtml(r.name)}</strong> <span class="muted">${escapeHtml(r.member_no||"")}</span>${famTag(r)}</td><td>${escapeHtml(r.region_name||"未分區")}</td><td>${escapeHtml(rosterPhone(r))}</td>
       <td><span class="pill${st==="cancelled"?" off":""}">${ROSTER_STATUS[st]}</span>${r.source==="walk-in"?` <small class="muted">現場報名</small>`:""}<br><small class="muted">${when(r)}</small></td>
+      ${rv?reviewCell(r):""}
       ${free?"":`<td>${payLabel(r)}${feeModeOf(e)==="plans"&&!r.cancelled_at&&(r.fee_plan_name||r.amount!=null)?`<br><small class="muted">${escapeHtml(r.fee_plan_name||"")}${r.amount!=null?` 應繳 ${amountText(r.amount)}`:""}</small>`:""}</td>
       <td>${canPayReg(e,r)&&!r.cancelled_at?`<button class="secondary small" data-action="reg-pay" data-id="${r.registration_id||r.id}" data-event="${id}">繳費</button>`:""}</td>`}${ansCells(r)}</tr>`; };
   const ansOpts=qs.filter(q=>["single","yesno","multi"].includes(q.type)).flatMap(q=>questionOptions(q).map(o=>[`${q.id}|${o}`,`${q.label.slice(0,16)}：${o}（${filterByAnswer(allRegs.filter(r=>!r.cancelled_at),q.id,o).length}）`]));
+  const baseCols=4+(free?0:2)+qs.length+(rv?2:0);
   return `${pageHead(escapeHtml(eventLabel(e)),`${K}・${fmtDate(e.starts_at)}・${escapeHtml(e.location||"")}・報名 ${count("attended")+count("waiting")}／${e.capacity}`,actions)}
     ${rosterScopeFor(who(),e)?`<p class="muted">只顯示${escapeHtml(rosterScopeFor(who(),e).map(regionName).join("、"))}的會員</p>`:""}
+    ${rv?`<p class="muted">這場是${e.signup_mode==="review"?"「需要審核」報名":"直接報名"}${e.waitlist_on?"、有開候補":""}：${["pending","waitlisted","accepted","rejected"].map(s=>`${REVIEW_LABELS[s]} <strong>${regs.filter(r=>!r.cancelled_at&&r.review_status===s).length}</strong>`).join("・")}</p>`:""}
     <p>已報到 <strong>${count("attended")}</strong>・未報到 <strong>${count("waiting")}</strong>・已取消 <strong>${count("cancelled")}</strong>${free?"":`・已繳費 <strong>${regs.filter(r=>!r.cancelled_at&&isPaidStatus(r.payment_status)).length}</strong>`}</p>
     <div class="toolbar" style="margin-bottom:14px"><input id="rosterSearch" class="search" type="search" placeholder="輸入姓名、會員編號或手機末三碼" value="${escapeHtml(rosterView.q)}" autocomplete="off">
-      ${sel("rosterStatus",rosterView.status,[["","全部狀態"],...Object.entries(ROSTER_STATUS)])}${free?"":sel("rosterPay",rosterView.pay,[["","全部繳費狀態"],...Object.entries(PAY_LABELS)])}${ansOpts.length?sel("rosterAnswer",rosterView.ans||"",[["","依答案篩選（全部）"],...ansOpts]):""}<span class="muted" id="rosterShown"></span></div>
-    <div class="table-wrap"><table><thead><tr><th>姓名</th><th>區域</th><th>手機末三碼</th><th>狀態</th>${free?"":"<th>繳費</th><th></th>"}${qs.map(q=>`<th>${escapeHtml(q.label.slice(0,20))}</th>`).join("")}</tr></thead><tbody>${regs.map(row).join("")||`<tr><td colspan="${6+qs.length}" class="empty">${ansV?"沒有人選這個答案":"還沒有人報名"}</td></tr>`}</tbody></table></div>`;
+      ${sel("rosterStatus",rosterView.status,[["","全部狀態"],...Object.entries(ROSTER_STATUS)])}${rv?sel("rosterReview",rosterView.review||"",[["","全部審核狀態"],...Object.entries(REVIEW_LABELS)]):""}${free?"":sel("rosterPay",rosterView.pay,[["","全部繳費狀態"],...Object.entries(PAY_LABELS)])}${ansOpts.length?sel("rosterAnswer",rosterView.ans||"",[["","依答案篩選（全部）"],...ansOpts]):""}<span class="muted" id="rosterShown"></span></div>
+    ${rv&&canRev?`<div class="toolbar" style="margin-bottom:14px;gap:8px;align-items:center"><span class="muted">勾選後批次處理（已勾 <strong id="reviewPickCount">${reviewPick.size}</strong> 筆）：</span><button class="secondary small" data-action="reg-review-batch" data-event="${id}" data-status="accepted">批次錄取</button><button class="secondary small" data-action="reg-review-batch" data-event="${id}" data-status="waitlisted">批次候補</button><button class="danger small" data-action="reg-review-batch" data-event="${id}" data-status="rejected">批次不錄取</button></div>`:""}
+    <div class="table-wrap"><table><thead><tr>${rv?"<th></th>":""}<th>姓名</th><th>區域</th><th>手機末三碼</th><th>狀態</th>${rv?"<th>審核</th>":""}${free?"":"<th>繳費</th><th></th>"}${qs.map(q=>`<th>${escapeHtml(q.label.slice(0,20))}</th>`).join("")}</tr></thead><tbody>${regs.map(row).join("")||`<tr><td colspan="${baseCols}" class="empty">${ansV?"沒有人選這個答案":"還沒有人報名"}</td></tr>`}</tbody></table></div>`;
 }
 function filterRoster(){
   const q=rosterView.q.toLowerCase().trim(); let shown=0;
-  document.querySelectorAll("[data-roster-row]").forEach(tr=>{ tr.hidden=(q&&!tr.dataset.search.includes(q))||(rosterView.status&&tr.dataset.status!==rosterView.status)||(rosterView.pay&&tr.dataset.pay!==rosterView.pay); if(!tr.hidden) shown++; });
+  document.querySelectorAll("[data-roster-row]").forEach(tr=>{ tr.hidden=(q&&!tr.dataset.search.includes(q))||(rosterView.status&&tr.dataset.status!==rosterView.status)||(rosterView.pay&&tr.dataset.pay!==rosterView.pay)||(rosterView.review&&tr.dataset.review!==rosterView.review); if(!tr.hidden) shown++; });
   const el=$("#rosterShown"); if(el) el.textContent=`顯示 ${shown}／${document.querySelectorAll("[data-roster-row]").length} 人`;
 }
 // 標籤管理（參考 MAAC 標籤頁）：搜尋、依時效／分類篩選、建立（一行一個）、編輯、刪除、CSV 匯入匯出、看名單、批次貼標／撕標。
@@ -1273,7 +1360,7 @@ async function quickRegister(btn){
   if(data.error){ btn.disabled=false; btn.textContent="一鍵報名"; return toast(data.error); }
   if(data.code==="NOT_MEMBER"){ regMember={eventId,status:"guest"}; return render(); }
   await refreshEventCounts(); regMember={...regMember,registered:true};
-  registeredView(eventId,data.already?"你已經報名過了":"報名完成");
+  registeredView(eventId,data.already?"你已經報名過了":"報名完成",data.already?null:data.review);
 }
 // 會員選費用方案一鍵報名（單場 plans 模式）
 async function submitPlanRegister(formEl){
@@ -1284,7 +1371,7 @@ async function submitPlanRegister(formEl){
   if(data.error){ btn.disabled=false; btn.textContent="送出報名"; return toast(data.error); }
   if(data.code==="NOT_MEMBER"){ regMember={eventId,status:"guest"}; return render(); }
   await refreshEventCounts(); regMember={...regMember,registered:true};
-  registeredView(eventId,data.already?"你已經報名過了":"報名完成");
+  registeredView(eventId,data.already?"你已經報名過了":"報名完成",data.already?null:data.review);
 }
 // 會員一次報名多個場次：逐場送出，某場額滿或截止不影響其他場
 async function quickRegisterMany(form,ids){
@@ -1309,8 +1396,11 @@ function sessionsDoneView(results,backId){
 function forgetRegistration(eventId){
   if(!regMember) return; regMember.regIds?.delete(eventId); if(regMember.eventId===eventId) regMember.registered=false;
 }
-function registeredView(eventId,title){
-  $("#app").innerHTML=`<article class="card" style="max-width:560px;margin:40px auto;text-align:center"><h1>${title}</h1><p>${remindText()}。</p><div class="actions" style="justify-content:center"><a class="button" href="#me">看我的活動</a><a class="button secondary" href="#register?event=${eventId}" data-action="back-to-event">回到活動頁</a><a class="button secondary" href="#register">回首頁</a></div></article>`;
+function registeredView(eventId,title,review){
+  // 審核制／候補：送出後顯示對應狀態（決策：先錄取→再通知繳費）
+  const map={pending:{h:"報名審核中",p:"我們已收到你的報名，工作人員審核後會通知你結果，可到「我的活動」查看。"},waitlisted:{h:"已加入候補",p:"目前名額已滿，你已進入候補名單；有名額釋出時，工作人員會為你遞補並通知你。"}};
+  const v=review&&map[review];
+  $("#app").innerHTML=`<article class="card" style="max-width:560px;margin:40px auto;text-align:center"><h1>${v?v.h:title}</h1><p>${v?v.p:`${remindText()}。`}</p><div class="actions" style="justify-content:center"><a class="button" href="#me">看我的活動</a><a class="button secondary" href="#register?event=${eventId}" data-action="back-to-event">回到活動頁</a><a class="button secondary" href="#register">回首頁</a></div></article>`;
 }
 
 // ───── 報名問卷與家庭報名（學員報名頁）─────
@@ -1437,7 +1527,7 @@ async function submitRegFormMember(formEl){
   await refreshEventCounts();
   const fam=data.family?`，並幫 ${data.family} 位家人報名`:"";
   regMember=null;
-  registeredView(event.id,data.already?`已更新報名資料${fam}`:`報名完成${fam}`);
+  registeredView(event.id,data.already?`已更新報名資料${fam}`:`報名完成${fam}`,data.already?null:data.review);
 }
 // 已報名：顯示自己的答案與一起報名的家人，可以修改
 function regFormSummary(event,m){
@@ -1642,15 +1732,15 @@ function demoMemberApi(action,payload){
     if(!me)return notMember;
     const event=state.events.find(e=>e.id===payload.event_id);
     let reg=state.registrations.find(r=>r.event_id===event.id&&r.contact_id===me.id);
-    if(reg&&!reg.cancelled_at)return {ok:true,already:true,name:me.name,eventTitle:event.title};
-    if(event.registration_count>=event.capacity)return {error:"活動已額滿"};
+    if(reg&&!reg.cancelled_at)return {ok:true,already:true,name:me.name,eventTitle:event.title,review:reg.review_status};
+    const review=demoDecideReview(event,1); if(review==="__FULL__") return {error:"活動已額滿"};
     let snap=null;
-    if(feeModeOf(event)==="plans"){ snap=demoPlanSnapshot(event,payload.fee_plan_id); if(snap.error) return {error:snap.error}; }
-    if(reg) Object.assign(reg,{attendance_status:"registered",cancelled_at:null,registered_at:new Date().toISOString()});
-    else state.registrations.push(reg={id:crypto.randomUUID(),event_id:event.id,contact_id:me.id,attendance_status:"registered",payment_status:"pending",source:"line",registered_at:new Date().toISOString(),cancelled_at:null});
+    if(feeModeOf(event)==="plans"){ snap=demoPlanSnapshot(event,payload.fee_plan_id,review===null); if(snap.error) return {error:snap.error}; }
+    if(reg) Object.assign(reg,{attendance_status:"registered",cancelled_at:null,registered_at:new Date().toISOString(),review_status:review});
+    else state.registrations.push(reg={id:crypto.randomUUID(),event_id:event.id,contact_id:me.id,attendance_status:"registered",payment_status:"pending",source:"line",registered_at:new Date().toISOString(),cancelled_at:null,review_status:review});
     if(snap) Object.assign(reg,{amount:snap.plan.amount,fee_plan_id:snap.plan.id,fee_plan_name:snap.plan.name}); else registerFeeDemo(reg);
-    event.registration_count=(event.registration_count||0)+1; persist();
-    return {ok:true,already:false,name:me.name,eventTitle:event.title};
+    event.registration_count=state.registrations.filter(r=>r.event_id===event.id&&!r.cancelled_at).length; persist();
+    return {ok:true,already:false,name:me.name,eventTitle:event.title,review};
   }
   if(action==="register_form") return demoRegisterForm(me,payload);
   if(action==="checkin"){
@@ -1682,9 +1772,12 @@ function demoRegisterForm(me,payload){
   const had=regs.filter(r=>r.registered_by===me.id&&!r.cancelled_at).length;
   if(had+fam.length>form.family_max) return {error:form.family_max?`這場活動最多可以幫 ${form.family_max} 位家人報名`:"這場活動不開放幫家人報名"};
   let reg=regs.find(r=>r.contact_id===me.id); const already=Boolean(reg&&!reg.cancelled_at);
-  if(regs.filter(r=>!r.cancelled_at).length+(already?0:1)+fam.length>event.capacity) return {error:"名額不足，無法全部報名（含家人）"};
+  // 審核／候補：新報名者（含家人）整組決定；已報名者再加報家人時家人另算
+  let review, reviewFam;
+  if(!already){ review=demoDecideReview(event,1+fam.length); if(review==="__FULL__") return {error:"名額不足，無法全部報名（含家人）"}; reviewFam=review; }
+  else if(fam.length){ reviewFam=demoDecideReview(event,fam.length); if(reviewFam==="__FULL__") return {error:"名額不足，無法幫家人報名"}; }
   let snap=null;
-  if(feeModeOf(event)==="plans"&&!already){ snap=demoPlanSnapshot(event,payload.fee_plan_id); if(snap.error) return {error:snap.error}; }
+  if(feeModeOf(event)==="plans"&&!already){ snap=demoPlanSnapshot(event,payload.fee_plan_id,review===null); if(snap.error) return {error:snap.error}; }
   const now=new Date().toISOString(), p=x.value;
   if("emergency_name" in p) Object.assign(me,{emergency_name:p.emergency_name,emergency_relation:p.emergency_relation,emergency_phone:p.emergency_phone});
   if(p.birth_date&&!me.birth_date) me.birth_date=p.birth_date;
@@ -1692,6 +1785,7 @@ function demoRegisterForm(me,payload){
   if(!reg){ reg={id:crypto.randomUUID(),event_id:event.id,contact_id:me.id,attendance_status:"registered",payment_status:"pending",source:"line",registered_at:now,cancelled_at:null,answers:a.value}; state.registrations.push(reg); if(snap) Object.assign(reg,{amount:snap.plan.amount,fee_plan_id:snap.plan.id,fee_plan_name:snap.plan.name}); else registerFeeDemo(reg); }
   else if(!already){ Object.assign(reg,{attendance_status:"registered",cancelled_at:null,registered_at:now,answers:a.value}); if(snap) Object.assign(reg,{amount:snap.plan.amount,fee_plan_id:snap.plan.id,fee_plan_name:snap.plan.name}); else registerFeeDemo(reg); }
   else reg.answers=a.value;
+  if(!already) reg.review_status=review;
   me.last_interaction_at=now;
   if(fam.length) reg.group_id=reg.group_id||reg.id;
   for(const m of fam){
@@ -1700,12 +1794,12 @@ function demoRegisterForm(me,payload){
       national_id:m.national_id||"",national_id_masked:m.national_id?maskNationalId(m.national_id):null,notes:`由 ${me.member_no} ${me.name} 代為報名「${event.title}」（${m.relation}）`,merge_hint:dup.length?`可能與既有會員重複：${dup.join("、")}`:null,
       line_user_id:null,line_status:"unknown",marketing_consent:false,tags:[],last_interaction_at:now,created_at:now};
     state.contacts.push(c);
-    const fr={id:crypto.randomUUID(),event_id:event.id,contact_id:c.id,attendance_status:"registered",payment_status:"pending",source:"family",registered_at:now,cancelled_at:null,answers:m.answers,group_id:reg.group_id,registered_by:me.id,relation:m.relation};
+    const fr={id:crypto.randomUUID(),event_id:event.id,contact_id:c.id,attendance_status:"registered",payment_status:"pending",source:"family",registered_at:now,cancelled_at:null,answers:m.answers,group_id:reg.group_id,registered_by:me.id,relation:m.relation,review_status:reviewFam};
     state.registrations.push(fr); registerFeeDemo(fr);
   }
   event.registration_count=state.registrations.filter(r=>r.event_id===event.id&&!r.cancelled_at).length;
   audit(already?"更新報名問卷":"會員報名（含問卷）",`${me.name}・${event.title}${fam.length?`＋家人 ${fam.length} 位`:""}`); persist();
-  return {ok:true,already,name:me.name,eventTitle:event.title,family:fam.length};
+  return {ok:true,already,name:me.name,eventTitle:event.title,family:fam.length,review:already?reg.review_status:review};
 }
 const CHECKIN_MESSAGES={INVALID_TOKEN:"這個報到 QR Code 已失效，請洽現場工作人員",NOT_OPEN:"報到尚未開放（活動開始前 3 小時開放）",CHECKIN_CLOSED:"這場活動的報到已結束",EVENT_CLOSED:"這場活動目前未開放"};
 
@@ -1764,10 +1858,13 @@ async function loadMe(){
   const row=(label,value)=>`<div class="kpi-line"><span>${label}</span><strong>${value?escapeHtml(value):`<span class="muted">未填</span>`}</strong></div>`;
   const pillClass={attended:"",registered:"",cancelled:" off",absent:" warn"};
   const head=`<section class="card profile-head student-card"><div class="avatar" aria-hidden="true">${escapeHtml((c.name||"?").slice(0,1))}</div><div><h1>${escapeHtml(c.name)}</h1><p class="muted">會員編號 ${escapeHtml(c.member_no||"")}・${escapeHtml(c.region_name||"尚未分區")}${c.display_name&&!studentMode()?`・LINE：${escapeHtml(c.display_name)}`:""}</p>${studentMode()?`<button class="secondary small" data-action="student-logout">登出</button>`:""}</div></section>`;
-  const feePill=r=>{ if(r.payment_status!=="pending"||isFreeEvent(r.events)) return ""; const amt=amountText(r.amount); return ` <span class="pill warn">待繳費${amt?` ${amt}`:""}</span>`; };
+  // 待繳費只在「已錄取或直接報名」時顯示（審核中／候補／未錄取先不提繳費；決策：先錄取→再通知繳費）
+  const feePill=r=>{ if(r.payment_status!=="pending"||isFreeEvent(r.events)) return ""; if(r.review_status&&r.review_status!=="accepted") return ""; const amt=amountText(r.amount); return ` <span class="pill warn">待繳費${amt?` ${amt}`:""}</span>`; };
+  // 審核／候補狀態 pill（學員端）；null＝直接報名成功
+  const regPill=r=>{ const s=r.review_status; return s==="pending"?`<span class="pill warn">審核中</span>`:s==="waitlisted"?`<span class="pill warn">候補中</span>`:s==="rejected"?`<span class="pill off">未錄取</span>`:s==="accepted"?`<span class="pill">已錄取</span>`:`<span class="pill">已報名</span>`; };
   const profile=`<section class="card student-card"><div class="card-title"><h2>個人資料</h2><button class="secondary small" data-action="edit-profile">修改資料</button></div>${row("姓名",c.name)}${row("手機",showPhone(c.phone))}${row("Email",c.email)}${row("性別",c.gender)}${row("生日",c.birth_date)}${row("居住縣市",c.residence_city)}${row("地址",c.address)}${row("接收活動訊息",c.marketing_consent?"已同意":"未同意")}</section>
     <p style="text-align:center;margin:12px 0 0"><a href="#myevents">查看我的活動 →</a></p>`;
-  const events=`<section class="card student-card"><h2>即將參加</h2>${upcoming.length?`<ul class="student-list">${upcoming.map(r=>item(eventLabel(r.events),`${fmtDate(r.events.starts_at)}・${escapeHtml(r.events.location||"")}`,`<span class="pill">已報名</span>${feePill(r)}`)).join("")}</ul>`:`<p class="muted">目前沒有即將參加的活動。</p>`}</section>
+  const events=`<section class="card student-card"><h2>即將參加</h2>${upcoming.length?`<ul class="student-list">${upcoming.map(r=>item(eventLabel(r.events),`${fmtDate(r.events.starts_at)}・${escapeHtml(r.events.location||"")}`,`${regPill(r)}${feePill(r)}`)).join("")}</ul>`:`<p class="muted">目前沒有即將參加的活動。</p>`}</section>
     <section class="card student-card"><h2>歷史紀錄</h2>${history.length?`<ul class="student-list">${history.map(r=>{const st=historyStatus(r,now);return item(eventLabel(r.events),`${fmtDate(r.events.starts_at)}・${escapeHtml(r.events.location||"")}${st==="attended"&&r.checked_in_at?`・報到 ${fmtDate(r.checked_in_at)}`:""}`,`<span class="pill${pillClass[st]}">${ATTENDANCE_LABELS[st]}</span>`)}).join("")}</ul>`:`<p class="muted">還沒有活動紀錄，期待在活動見到你。</p>`}</section>
     <section class="card student-card"><h2>近期活動推薦</h2>${(data.events||[]).length?`<ul class="student-list">${data.events.map(e=>item(eventLabel(e),`${fmtDate(e.starts_at)}・${escapeHtml(e.location||"")}・${escapeHtml(e.fee_note||"")}`,mine.has(e.id)?`<span class="pill">已報名</span>`:eventState(e)==="報名中"?`<a class="button" href="#register?event=${e.id}">報名</a>`:`<span class="pill off">${eventState(e)}</span>`)).join("")}</ul>`:`<p class="muted">近期沒有公開活動。</p>`}</section>
     <p style="text-align:center;margin:12px 0 0"><a href="#me">← 回會員中心</a></p>`;
@@ -2177,6 +2274,7 @@ function eventForm(id,newKind){
     <div class="field"><label>報名截止 *</label><input name="registration_deadline" type="datetime-local" required value="${toLocalInput(e.registration_deadline)}"></div>
     <div class="field"><label>地點 *</label><input name="location" required value="${v("location")}"></div>
     ${feeModeBlock(e,rows)}
+    ${signupModeBlock(e)}
     ${eventOrgFields(e)}
     ${formEditor(e,rows.length)}
     <div class="field"><label>狀態</label><select name="status">${Object.entries(EVENT_STATUS_LABELS).map(([k,label])=>`<option value="${k}" ${e.status===k?"selected":""}>${label}</option>`).join("")}</select></div>
@@ -2215,6 +2313,15 @@ function feePlanRow(p={},sessions=[]){
     <div class="field"><label>截止時間（選填）</label><input data-p="closes_at" type="datetime-local" value="${toLocalInput(p.closes_at)}"></div>
     ${sessBox}
     <div class="actions"><button type="button" class="danger small" data-action="remove-plan">刪除方案</button></div>
+  </div>`;
+}
+// ───── 報名方式（直接／審核）＋候補開關 編輯 ─────
+function signupModeBlock(e){
+  const mode=e.signup_mode==="review"?"review":"direct", wl=!!e.waitlist_on;
+  return `<div class="field full"><label>報名方式</label>
+    <div class="fee-modes">${[["direct","直接報名"],["review","需要審核"]].map(([k,l])=>`<label class="radio-pill"><input type="radio" name="signup_mode" value="${k}" ${mode===k?"checked":""}> ${l}</label>`).join("")}</div>
+    <label style="display:block;margin-top:8px"><input type="checkbox" name="waitlist_on" ${wl?"checked":""}> 開放候補名單（名額滿了仍可報名候補，由工作人員手動遞補）</label>
+    <small class="muted">直接報名＝按了就報名成功；需要審核＝學員送出後顯示「審核中」，由工作人員錄取／候補／不錄取。</small>
   </div>`;
 }
 function syncFeeMode(){
@@ -2347,7 +2454,10 @@ async function saveEvent(data){
     fee_amount=data.fee_amount===""||data.fee_amount==null?null:Math.max(0,Math.min(10000000,Math.round(Number(data.fee_amount))||0));
     fee_note=(data.fee_note||"").trim()||(fee_amount!=null?feeDisplay({fee_mode:"single",fee_amount}):"免費");
   } else if(feeMode==="plans"){ fee_note="多種方案"; }
-  const shared={org_id,visibility,shared_org_ids,title:data.title.trim(),theme:data.theme||"",registration_deadline:iso(data.registration_deadline),location:data.location,fee_mode:feeMode,fee_amount,fee_note,status:data.status,kind:data.kind==="course"?"course":"event"};
+  // 報名方式（直接／審核）＋候補開關
+  const signupMode=document.querySelector("#eventForm [name=signup_mode]:checked")?.value==="review"?"review":"direct";
+  const waitlistOn=!!document.querySelector("#eventForm [name=waitlist_on]")?.checked;
+  const shared={org_id,visibility,shared_org_ids,title:data.title.trim(),theme:data.theme||"",registration_deadline:iso(data.registration_deadline),location:data.location,fee_mode:feeMode,fee_amount,fee_note,signup_mode:signupMode,waitlist_on:waitlistOn,status:data.status,kind:data.kind==="course"?"course":"event"};
   if(feeMode==="plans"&&!readPlansEditor().length) return toast("多種費用方案：請至少新增一個方案，或改回單一費用／免費");
   // 活動 DM：只有真的換圖／移除時才寫入 image_url，資料庫還沒加欄位前，一般編輯不受影響
   let image_url=before?.image_url||null;
@@ -2733,6 +2843,8 @@ async function onClick(event){
   if(action==="export-one") return exportRoster([btn.dataset.id]);
   if(action==="export-insurance") return exportInsurance(btn.dataset.id);
   if(action==="reg-pay") return regPayForm(btn.dataset.id,btn.dataset.event);
+  if(action==="reg-review") return regReviewForm(btn.dataset.id,btn.dataset.event,btn.dataset.status);
+  if(action==="reg-review-batch") return regReviewBatch(btn.dataset.event,btn.dataset.status);
   if(action==="tag-new") return tagCreateForm();
   if(action==="tag-edit") return tagEditForm(btn.dataset.id);
   if(action==="tag-delete") return tagDeleteConfirm([btn.dataset.id]);
@@ -2874,6 +2986,8 @@ document.addEventListener("change",event=>{
   if(event.target.dataset?.ctag!==undefined&&ctag) return ctagToggle(event.target);
   if(event.target.id==="rosterAnswer"){ rosterView.ans=event.target.value; render(); return filterRoster(); }
   if(event.target.id==="rosterStatus"||event.target.id==="rosterPay"){ rosterView[event.target.id==="rosterStatus"?"status":"pay"]=event.target.value; return filterRoster(); }
+  if(event.target.id==="rosterReview"){ rosterView.review=event.target.value; return filterRoster(); }
+  if(event.target.dataset.reviewPick){ const rid=event.target.dataset.reviewPick; event.target.checked?reviewPick.add(rid):reviewPick.delete(rid); const c=$("#reviewPickCount"); if(c) c.textContent=reviewPick.size; return; }
   if(event.target.name==="export_event") return updateExportCount();
   if(event.target.name==="audience"&&event.target.closest("#campaignForm")){ document.querySelectorAll("#campaignForm [data-audience]").forEach(el=>el.hidden=el.dataset.audience!==event.target.value); return updateAudienceCount(); }
   if(event.target.name==="event_id"&&event.target.closest("#campaignForm")) return updateAudienceCount();
@@ -2891,7 +3005,7 @@ document.addEventListener("change",event=>{
 });
 
 async function onSubmit(event){
-  if(!["assignForm","rejectCampaignForm","eventForm","campaignForm","registrationForm","quickRegisterForm","planRegisterForm","loginForm","anonymizeForm","inviteForm","contactForm","signupForm","sponsorForm","markPaidForm","regPayForm","tagCreateForm","tagEditForm","tagCategoryForm","tagExportForm","tagAssignForm","ctagCreateForm","batchSponsorForm","setPasswordForm","forgotForm","staffEditForm","staffDeleteForm","deleteContactForm","deleteEventForm","regFormMember","profileForm","signinForm","activateForm","studentLinkForm","studentPwForm","applyForm"].includes(event.target.id))return;
+  if(!["assignForm","rejectCampaignForm","eventForm","campaignForm","registrationForm","quickRegisterForm","planRegisterForm","loginForm","anonymizeForm","inviteForm","contactForm","signupForm","sponsorForm","markPaidForm","regPayForm","reviewForm","tagCreateForm","tagEditForm","tagCategoryForm","tagExportForm","tagAssignForm","ctagCreateForm","batchSponsorForm","setPasswordForm","forgotForm","staffEditForm","staffDeleteForm","deleteContactForm","deleteEventForm","regFormMember","profileForm","signinForm","activateForm","studentLinkForm","studentPwForm","applyForm"].includes(event.target.id))return;
   event.preventDefault(); const data=Object.fromEntries(new FormData(event.target));
   if(event.target.id==="contactForm") return saveContact(data);
   if(event.target.id==="profileForm") return saveProfile(event.target,data);
@@ -2904,6 +3018,7 @@ async function onSubmit(event){
   if(event.target.id==="sponsorForm") return saveSponsor(data);
   if(event.target.id==="markPaidForm") return togglePaid(data.sponsor_id,data);
   if(event.target.id==="regPayForm") return saveRegPay(data);
+  if(event.target.id==="reviewForm") return submitRegReview(data);
   if(event.target.id==="tagCreateForm") return saveTagCreate(data);
   if(event.target.id==="ctagCreateForm") return saveCtagCreate(data);
   if(event.target.id==="tagEditForm") return saveTagEdit(data);
