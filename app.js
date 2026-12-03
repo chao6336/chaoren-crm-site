@@ -1,4 +1,4 @@
-import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, shareUrl, isEventId, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, checkProfile, historyStatus, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword } from "./lib.js?v=20261202-icons-1";
+import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, shareUrl, isEventId, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, checkProfile, historyStatus, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword } from "./lib.js?v=20261203-1";
 
 const config = window.CRM_CONFIG || {};
 const live = !config.demoMode && config.supabaseUrl && config.supabasePublishableKey;
@@ -694,6 +694,18 @@ function exportRoster(ids){
 // 名單頁（#roster?event=…）：一場可能有 100～500 人，所以做成整頁表格，可打姓名／會員編號／手機末三碼搜尋，
 // 並依報到狀態、繳費狀態篩選；篩選條件記在 rosterView，存完繳費重畫頁面時還在。範圍和報到頁一樣（區負責人只看自己區域）
 let rosterView={event:null,q:"",status:"",pay:""};
+let regEventFetching="";  // 報名頁已重抓過哪個活動（避免重複抓、避免無限重繪）
+// 重抓單一活動的最新設定（含問卷 form）；form 有變才重繪，不會無限迴圈
+async function refreshRegEvent(id){
+  try{
+    const {data}=await supabase.from("public_events").select("*").eq("id",id).maybeSingle();
+    if(!data) return;
+    const i=state.events.findIndex(e=>e.id===id);
+    const oldForm=i>=0?JSON.stringify(state.events[i]?.form||{}):"";
+    if(i>=0) state.events[i]={...state.events[i],...data}; else state.events.push(data);
+    if(JSON.stringify(data.form||{})!==oldForm&&(route()==="register")) render();
+  }catch(e){}
+}
 const ROSTER_STATUS={attended:"已報到",waiting:"已報名、未報到",cancelled:"已取消"};
 const rosterStatusOf=r=>r.cancelled_at?"cancelled":r.attendance_status==="attended"?"attended":"waiting";
 // 審核／候補（B08-09）：報名的審核狀態（與報到狀態分開）
@@ -1259,7 +1271,10 @@ function register(){
   const q=query(); const outdoor=q.get("campaign")==="outdoor";
   const leadCity=q.get("city")||""; const contactMode=q.get("mode")||"現場圍觀者"; const sourceTheme=q.get("theme")||"";
   const event=state.events.find(e=>e.id===(wanted||(live||!IS_ADMIN?"":state.events[0]?.id)));
+  // 進入某活動報名頁時，重新抓這場的最新設定（後台剛加的問卷欄位不用重新整理就會出現）
+  if(live&&event&&regEventFetching!==event.id){ regEventFetching=event.id; refreshRegEvent(event.id); }
   if(!event){
+    regEventFetching="";
     const cat=["event","course"].includes(q.get("cat"))?q.get("cat"):"all";
     const shown=state.events
       .filter(e=>!["已截止","已結束","已取消","草稿"].includes(eventState(e)))
@@ -1513,13 +1528,25 @@ function removeFamilyCard(btn){
   const add=block.querySelector("[data-action=add-family]"); if(add) add.hidden=false;
   refreshConditional(block);
 }
+// 修改報名時，算出問卷答案「舊 → 新」的變更清單（給二次確認用）
+function regEditDiff(event,m,payload){
+  const form=cleanForm(event.form||{}), out=[], oldA=m?.answers||{}, newA=payload?.answers||{};
+  for(const q of form.questions){ const o=answerText(oldA[q.id]), n=answerText(newA[q.id]); if(o!==n) out.push({label:q.label,from:o||"（空白）",to:n||"（空白）"}); }
+  return out;
+}
+function regEditConfirm(changes){
+  const rows=changes.map(c=>`<div class="kpi-line"><span>${escapeHtml(c.label)}</span><strong>${escapeHtml(c.from)} → ${escapeHtml(c.to)}</strong></div>`).join("");
+  modal(`<h2>確認修改報名資料</h2><p>你更改了以下資料，確定要修改嗎？</p>${rows}<div class="actions" style="margin-top:16px"><button data-action="confirm-reg-edit">確定修改</button><button class="secondary" data-action="close-modal">再檢查一下</button></div>`);
+}
 // 已是會員：送出問卷（新報名，或已報名後修改答案／追加家人）
-async function submitRegFormMember(formEl){
+async function submitRegFormMember(formEl,confirmed){
   const event=state.events.find(e=>e.id===formEl.dataset.event); if(!event) return;
   const payload=readRegForm(formEl), c=regMember?.contact||{};
   const err=checkRegPayload(event,payload,{birth_date:Boolean(c.birth_date),national_id:Boolean(c.has_national_id)}); if(err) return toast(err);
   const plan=formEl.querySelector("[name=fee_plan]:checked");
   if(feeModeOf(event)==="plans"&&!regMember?.registered&&!plan) return toast("請選擇費用方案");
+  // 修改報名二次確認：編輯既有報名、且問卷答案有變更時，先列出「舊 → 新」讓本人確認（避免長者誤改）
+  if(!confirmed&&regMember?.registered){ const changes=regEditDiff(event,regMember,payload); if(changes.length) return regEditConfirm(changes); }
   const btn=formEl.querySelector("button[type=submit]"); btn.disabled=true; btn.textContent="送出中…";
   const data=await memberApi("register_form",{event_id:event.id,...payload,fee_plan_id:plan?plan.value:null}); if(data.pending)return;
   if(data.error){ btn.disabled=false; btn.textContent=regMember?.registered?"更新報名資料":"送出報名"; return toast(data.error); }
@@ -2828,6 +2855,7 @@ async function onClick(event){
   if(action==="remove-family") return removeFamilyCard(btn);
   if(action==="edit-reg-form"){ if(regMember) regMember.editing=true; return render(); }
   if(action==="cancel-edit-reg-form"){ if(regMember) regMember.editing=false; return render(); }
+  if(action==="confirm-reg-edit"){ closeModal(); const f=$("#regFormMember"); if(f) submitRegFormMember(f,true); return; }
   if(action==="add-question"){ const box=$("#questionRows"); box.insertAdjacentHTML("beforeend",questionRow({},box.children.length)); refreshWhenRows(); return box.lastElementChild.querySelector("[data-q=label]").focus(); }
   if(action==="remove-question"){ btn.closest(".question-row").remove(); return refreshWhenRows(); }
   if(action==="move-question"){ const row=btn.closest(".question-row"); if(row.previousElementSibling) row.parentNode.insertBefore(row,row.previousElementSibling); return refreshWhenRows(); }
