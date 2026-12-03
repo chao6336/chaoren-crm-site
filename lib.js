@@ -459,8 +459,9 @@ export function eventState(event, now = new Date()) {
   if (event.status === "cancelled") return "已取消";
   if (event.status === "draft") return "草稿";
   if (event.status === "completed") return "已結束";
-  if (new Date(event.registration_deadline) < now) return "已截止";
-  if ((event.registration_count || 0) >= event.capacity) return "已額滿";
+  // 四欄選填：沒填報名截止＝不設截止；沒填名額＝不限
+  if (event.registration_deadline && new Date(event.registration_deadline) < now) return "已截止";
+  if (event.capacity != null && (event.registration_count || 0) >= event.capacity) return "已額滿";
   return "報名中";
 }
 
