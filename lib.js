@@ -793,7 +793,15 @@ export function sponsorshipSummary(records) {
 }
 
 // 完成報到時把活動名稱寫進參加者標籤；取消報到且沒有其他同名活動的報到紀錄時拿掉。
-// 規則與資料庫 trigger（2026-10-23_attendee_event_tags.sql）相同，展示版用這支。
+// 報到自動標籤的名稱：活動名稱＋場次名稱（2026-12-04，Rosanna 需求第2區）。
+// 沒有場次名稱（單場活動）就只有名稱。上限 40 字（tags.name 限制）。與資料庫 trigger tag_attendee_with_event 一致。
+export function eventTagName(event = {}) {
+  const t = String(event.title || "").trim();
+  if (!t) return "";
+  const s = String(event.session_name || "").trim();
+  return (s ? `${t}_${s}` : t).slice(0, 40);
+}
+// 規則與資料庫 trigger（tag_attendee_with_event）相同，展示版用這支。傳入的 name 已是「名稱＋場次」。
 export function eventTagsAfterCheckin(tags = [], title = "", attended, otherAttendedTitles = []) {
   const name = String(title).trim().slice(0, 40);
   if (!name) return tags;
