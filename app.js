@@ -1,4 +1,4 @@
-import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, shareUrl, isEventId, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword } from "./lib.js?v=20261204-1";
+import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, shareUrl, isEventId, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword } from "./lib.js?v=20261204-2";
 
 const config = window.CRM_CONFIG || {};
 const live = !config.demoMode && config.supabaseUrl && config.supabasePublishableKey;
@@ -177,6 +177,7 @@ function canOpen(route){
   if(route==="messages") return canUseMessages(who(),orgList());
   if(route==="contacts") return canBrowseMembers(viewer());
   if(route==="checkin") return canCheckin(viewer())||visibleEvents().some(canCheckinOf);
+  if(route==="pending") return isAdmin()||visibleEvents().some(canReviewReg);
   return true;
 }
 // 右上角的單位切換：只有一個單位也顯示（讓人知道自己在哪個單位）；純志工沒有單位就藏起來
@@ -380,6 +381,7 @@ function render(){
   renderOrgPicker();
   document.body.classList.toggle("student-view",STUDENT_ROUTES.includes(name));
   const appLink=document.querySelector('.sidebar a[data-route="applications"]'); if(appLink) appLink.textContent=`待開通${(state.applications||[]).length?`（${state.applications.length}）`:""}`;
+  const pendLink=document.querySelector('.sidebar a[data-route="pending"]'); if(pendLink){ let pc=0; try{ pc=canOpen("pending")?pendingNow().count:0; }catch{} pendLink.textContent=`待處理${pc?`（${pc}）`:""}`; }
   document.querySelectorAll(".sidebar a").forEach(a=>{ a.classList.toggle("active",a.dataset.route===name); if(!a.hasAttribute("data-demo-only"))a.hidden=!canOpen(a.dataset.route); });
   document.querySelectorAll(".tabbar a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+name));  // 學員前台底部三入口高亮
   document.body.classList.remove("booting");  // 選單已依身分藏好，才顯示出來（見 styles.css 的 body.booting）
@@ -390,7 +392,7 @@ function render(){
   if($("#homeBtn")) $("#homeBtn").hidden=name==="register"&&!query().get("event");
   // 工作人員已有完整活動資料，不能被公開活動資料蓋掉
   if(live&&name==="register"&&!state.eventsLoaded&&!STAFF_ROLES.includes(state.role)){ $("#app").innerHTML="<div class='empty'>載入活動中…</div>"; loadPublicEvent().then(render); return; }
-  const views={dashboard,events,courses,roster:rosterPage,contacts,tags:tagsPage,checkin,messages,governance,users,register,login,me,"myevents":me,scan,import:importPage,sponsors,weekly,"set-password":setPassword,signin,activate,apply,applications,manual:manualPage};
+  const views={dashboard,events,courses,roster:rosterPage,pending:pendingPage,contacts,tags:tagsPage,checkin,messages,governance,users,register,login,me,"myevents":me,scan,import:importPage,sponsors,weekly,"set-password":setPassword,signin,activate,apply,applications,manual:manualPage};
   $("#app").innerHTML=(views[name]||dashboard)();
   if(name==="me"||name==="myevents")loadMe();
   if(name==="roster"){ filterRoster(); const k=kindOf(state.events.find(e=>e.id===query().get("event"))); document.querySelector(`.sidebar a[data-route="${KIND_ROUTES[k]}"]`)?.classList.add("active"); }
@@ -583,6 +585,44 @@ async function regReviewBatch(eventId,status){
   reviewPick=new Set(); audit("批次審核報名",`${REVIEW_ACTION_LABEL[status]} ${ok} 筆`); render();
   toast(`已${REVIEW_ACTION_LABEL[status]} ${ok} 筆${fail?`，${fail} 筆未成功（名額滿或無權限）`:""}`);
 }
+
+// ───── 待處理（批次3）：取消報名審核（#7）＋修改報名資料通知（#4） ─────
+const regKey=r=>r.registration_id||r.id;
+// 我能審核的名單列（範圍已由 roster() 過濾，再留下我能審的活動）
+function pendingRows(){ return roster().filter(r=>{ const e=state.events.find(ev=>ev.id===r.event_id); return e&&canReviewReg(e); }); }
+function pendingNow(){ return pendingTasks(pendingRows()); }
+function pendingPage(){
+  const p=pendingNow(), evOf=id=>state.events.find(e=>e.id===id)||{};
+  const who2=r=>`${escapeHtml(r.name||"")} <small class="muted">${escapeHtml(r.member_no||"")}</small>`;
+  const cancelItem=r=>`<li class="student-item"><div><strong>${escapeHtml(eventLabel(evOf(r.event_id)))}</strong><small>${who2(r)}・申請取消 ${r.cancel_requested_at?fmtDate(r.cancel_requested_at):""}</small></div><div class="actions" style="gap:6px"><button class="danger small" data-action="cancel-approve" data-id="${escapeHtml(regKey(r))}">核准取消</button><button class="secondary small" data-action="cancel-reject" data-id="${escapeHtml(regKey(r))}">駁回</button></div></li>`;
+  const editItem=r=>`<li class="student-item"><div><strong>${escapeHtml(eventLabel(evOf(r.event_id)))}</strong><small>${who2(r)}・修改報名資料 ${r.edited_at?fmtDate(r.edited_at):""}</small></div><div class="actions" style="gap:6px"><a class="secondary small" href="#roster?event=${encodeURIComponent(r.event_id)}">看名單</a><button class="small" data-action="edit-seen" data-id="${escapeHtml(regKey(r))}">標記已讀</button></div></li>`;
+  return `<h2>待處理 ${p.count?`<span class="pill warn">${p.count}</span>`:""}</h2>
+    <section class="card"><h3>取消申請（${p.cancels.length}）</h3>${p.cancels.length?`<p class="muted">核准＝真的取消並釋出名額；駁回＝保留這筆報名。只有「取消需審核」的活動才會進這裡。</p><ul class="student-list">${p.cancels.map(cancelItem).join("")}</ul>`:`<p class="muted">沒有待審核的取消申請。</p>`}</section>
+    <section class="card"><h3>修改報名資料（${p.edits.length}）</h3>${p.edits.length?`<p class="muted">學員改過報名資料，看過名單後可標記已讀。</p><ul class="student-list">${p.edits.map(editItem).join("")}</ul>`:`<p class="muted">沒有待確認的修改。</p>`}</section>`;
+}
+async function cancelDecide(regId,approve){
+  const r=roster().find(x=>regKey(x)===regId); if(!r) return toast("找不到這筆報名");
+  const e=state.events.find(ev=>ev.id===r.event_id); if(!e||!canReviewReg(e)) return toast("沒有權限");
+  if(live){
+    const {error}=await supabase.rpc("set_registration_cancel_decision",{p_registration_id:regId,p_approve:approve});
+    if(error){ const m=error.message||""; return toast(m.includes("FORBIDDEN")?"你沒有處理這場名單的權限":m.includes("NOT_PENDING")?"這筆已經處理過了":"處理失敗："+m); }
+    await loadLiveData();
+  }else{
+    const reg=state.registrations.find(x=>x.id===regId); if(!reg||!reg.cancel_requested_at||reg.cancelled_at) return toast("這筆已經處理過了");
+    if(approve){ reg.cancelled_at=new Date().toISOString(); reg.attendance_status="cancelled"; reg.cancel_requested_at=null; syncFeeDemo(reg);
+      const e2=state.events.find(x=>x.id===reg.event_id); if(e2&&e2.registration_count>0)e2.registration_count--; }
+    else reg.cancel_requested_at=null;
+    persist();
+  }
+  audit(approve?"核准取消報名":"駁回取消申請",eventLabel(e)); render(); toast(approve?"已核准取消":"已駁回，報名保留");
+}
+async function markEditSeen(regId){
+  const r=roster().find(x=>regKey(x)===regId); if(!r) return toast("找不到這筆報名");
+  const e=state.events.find(ev=>ev.id===r.event_id); if(!e||!canReviewReg(e)) return toast("沒有權限");
+  if(live){ const {error}=await supabase.rpc("mark_registration_edit_seen",{p_registration_id:regId}); if(error) return toast("處理失敗："+error.message); await loadLiveData(); }
+  else { const reg=state.registrations.find(x=>x.id===regId); if(reg) reg.edit_seen_at=new Date().toISOString(); persist(); }
+  render(); toast("已標記已讀");
+}
 // 展示版模擬資料庫觸發器：課程已繳費就貼「課程名稱 已繳費」標籤（正式站由 tag_paid_course 處理）
 function tagPaidCourseDemo(r){
   const e=state.events.find(x=>x.id===r.event_id), c=state.contacts.find(x=>x.id===r.contact_id); if(!e||!c||kindOf(e)!=="course") return;
@@ -754,7 +794,7 @@ function rosterPage(){
     return `<tr data-roster-row data-status="${st}" data-review="${escapeHtml(r.review_status||"")}" data-pay="${escapeHtml(r.payment_status||"pending")}" data-search="${escapeHtml([r.name,r.member_no,r.phone_last3,r.region_name].join(" ").toLowerCase())}">
       ${rv?pickCell(r):""}
       <td><strong>${escapeHtml(r.name)}</strong> <span class="muted">${escapeHtml(r.member_no||"")}</span>${famTag(r)}</td><td>${escapeHtml(r.region_name||"未分區")}</td><td>${escapeHtml(rosterPhone(r))}</td>
-      <td><span class="pill${st==="cancelled"?" off":""}">${ROSTER_STATUS[st]}</span>${r.source==="walk-in"?` <small class="muted">現場報名</small>`:""}<br><small class="muted">${when(r)}</small></td>
+      <td><span class="pill${st==="cancelled"?" off":""}">${ROSTER_STATUS[st]}</span>${r.cancel_requested_at&&!r.cancelled_at?` <span class="pill warn">取消待審</span>`:""}${r.source==="walk-in"?` <small class="muted">現場報名</small>`:""}<br><small class="muted">${when(r)}</small></td>
       ${rv?reviewCell(r):""}
       ${free?"":`<td>${payLabel(r)}${feeModeOf(e)==="plans"&&!r.cancelled_at&&(r.fee_plan_name||r.amount!=null)?`<br><small class="muted">${escapeHtml(r.fee_plan_name||"")}${r.amount!=null?` 應繳 ${amountText(r.amount)}`:""}</small>`:""}</td>
       <td>${canPayReg(e,r)&&!r.cancelled_at?`<button class="secondary small" data-action="reg-pay" data-id="${r.registration_id||r.id}" data-event="${id}">繳費</button>`:""}</td>`}${ansCells(r)}</tr>`; };
@@ -1330,11 +1370,13 @@ function updateFeeDue(el){
 }
 function registerAction(event,sessions,formHtml){
   const m=regMember?.eventId===event.id?regMember:{status:"checking"};
+  // 取消待審（#7）：已送出取消申請、工作人員還沒確認時，不再顯示取消／修改，改提示處理中
+  const cancelCtrl=m.cancelPending?`<span class="pill warn">取消申請處理中，待工作人員確認</span>`:`<button class="secondary" data-action="cancel-registration" data-event="${event.id}">取消報名</button>`;
   if(m.status==="pending") return `<h2>報名</h2><div class="notice">你的帳號還在等待工作人員開通，開通後就能報名。</div>`;
   if(m.status==="checking") return `<h2>報名</h2><div class="empty">正在用 LINE 確認你的會員身分…</div>`;
   if(useRegForm(event,sessions)&&m.status==="member"){
     const famNote=(m.family||[]).length?`<p class="muted">取消報名只會取消你自己；家人要取消請洽工作人員。</p>`:"";
-    if(m.registered&&!m.editing) return `<h2>會員報名</h2><div class="notice">${registeredNotice(event,m.name)}</div>${regFormSummary(event,m)}${famNote}<div class="actions" style="margin-top:14px"><a class="button" href="#myevents">查看我的報名資料</a>${eventState(event)==="報名中"?`<button class="secondary" data-action="edit-reg-form">修改報名資料</button>`:""}<button class="secondary" data-action="cancel-registration" data-event="${event.id}">取消報名</button></div>`;
+    if(m.registered&&!m.editing) return `<h2>會員報名</h2><div class="notice">${registeredNotice(event,m.name)}</div>${regFormSummary(event,m)}${famNote}<div class="actions" style="margin-top:14px"><a class="button" href="#myevents">查看我的報名資料</a>${eventState(event)==="報名中"&&!m.cancelPending?`<button class="secondary" data-action="edit-reg-form">修改報名資料</button>`:""}${cancelCtrl}</div>`;
     if(eventState(event)!=="報名中") return `<h2>報名</h2><div class="notice">目前${eventState(event)}，暫停接受報名。</div>`;
     return `<h2>${m.registered?"修改報名資料":"會員報名"}</h2><p>${escapeHtml(m.name)}，你已經是會員，基本資料不用再填。</p><form id="regFormMember" data-event="${event.id}"><div class="form-grid">${m.registered?"":planPicker(event)}${regFormBlock(event,{contact:m.contact||{},answers:m.answers||{},familyNow:m.family||[]})}<button class="big field full" type="submit">${m.registered?"更新報名資料":"送出報名"}</button>${m.registered?`<button type="button" class="secondary field full" data-action="cancel-edit-reg-form">取消修改</button>`:""}</div></form>`;
   }
@@ -1343,7 +1385,7 @@ function registerAction(event,sessions,formHtml){
     return `<h2>會員報名</h2><p>${escapeHtml(m.name)}，你已經是會員，不用再填資料。</p>${regd.length?`<div class="notice">✓ 你已報名：<ul class="plain">${regd.map(s=>`<li>${s.session_name?`${escapeHtml(s.session_name)}・`:""}${fmtDate(s.starts_at)}・${escapeHtml(s.location||"")}　<button class="secondary small" data-action="cancel-registration" data-event="${s.id}">取消這場</button></li>`).join("")}</ul></div>`:""}${canPick?`<form id="quickRegisterForm" data-event="${event.id}" style="margin-top:14px"><div class="form-grid">${sessionPicker(sessions,mine)}${planPicker(event)}<button class="big field full" type="submit">報名勾選的場次</button></div></form><p class="muted" style="margin-top:10px">報名後，${remindText()}。</p>`:`<div class="actions" style="margin-top:14px"><a class="button" href="#myevents">查看我的報名資料</a></div>`}`;
   }
   if(sessions.length>1) return `<h2>LINE 登入＋簡短報名</h2>${live&&m.loggedOut?`<div class="notice">已經是會員？<button type="button" class="secondary small" data-action="line-login-register">用 LINE 登入一鍵報名</button> 或 <a href="#signin">帳號密碼登入</a></div>`:""}${formHtml}`;
-  if(m.status==="member"&&m.registered) return `<h2>會員報名</h2><div class="notice">${registeredNotice(event,m.name)}</div><div class="actions" style="margin-top:14px"><a class="button" href="#myevents">查看我的報名資料</a><button class="secondary" data-action="cancel-registration" data-event="${event.id}">取消報名</button></div>`;
+  if(m.status==="member"&&m.registered) return `<h2>會員報名</h2><div class="notice">${registeredNotice(event,m.name)}</div><div class="actions" style="margin-top:14px"><a class="button" href="#myevents">查看我的報名資料</a>${cancelCtrl}</div>`;
   if(eventState(event)!=="報名中") return `<h2>報名</h2><div class="notice">目前${eventState(event)}，暫停接受報名。</div>`;
   if(m.status==="member"&&feeModeOf(event)==="plans") return `<h2>會員報名</h2><p>${escapeHtml(m.name)}，你已經是會員，選擇費用方案後送出。</p><form id="planRegisterForm" data-event="${event.id}"><div class="form-grid">${planPicker(event)}<button class="big field full" type="submit">送出報名</button></div></form><p class="muted" style="margin-top:10px">報名後，${remindText()}。</p>`;
   if(m.status==="member") return `<h2>會員報名</h2><p>${escapeHtml(m.name)}，你已經是會員，不用再填資料。</p><button class="big" style="width:100%" data-action="quick-register" data-event="${event.id}">一鍵報名</button><p class="muted" style="margin-top:10px">報名後，${remindText()}。</p>`;
@@ -1360,6 +1402,7 @@ async function checkRegisterMember(eventId){
   const regIds=new Set((data.registrations||[]).filter(r=>!r.cancelled_at).map(r=>r.event_id));
   if(data.code==="PENDING"){ regMember={eventId,status:"pending"}; return route()==="register"&&render(); }
   regMember=data.ok&&data.contact?{eventId,status:"member",name:data.contact.name,registered:regIds.has(eventId),regIds,contact:data.contact,
+    cancelPending:(data.registrations||[]).some(r=>r.event_id===eventId&&!r.cancelled_at&&r.cancel_requested_at),
     answers:(data.registrations||[]).find(r=>r.event_id===eventId&&!r.cancelled_at)?.answers||{},family:(data.family||[]).filter(f=>f.event_id===eventId&&!f.cancelled_at)}:{eventId,status:"guest"};
   const draft=live&&readRegDraft();
   if(draft?.data&&route()==="register"){ clearRegDraft(); $("#app").innerHTML="<div class='empty'>已用 LINE 登入，正在送出報名…</div>"; return submitRegistration(draft.data,draft.ids); }
@@ -1892,12 +1935,12 @@ async function loadMe(){
   const mine=new Set(regs.filter(r=>!r.cancelled_at).map(r=>r.event_id));
   const item=(title,sub,right="",href="")=>`<li class="student-item"><div><strong>${href?`<a href="${escapeHtml(href)}">${escapeHtml(title)}</a>`:escapeHtml(title)}</strong><small>${sub}</small></div>${right}</li>`;
   const row=(label,value)=>`<div class="kpi-line"><span>${label}</span><strong>${value?escapeHtml(value):`<span class="muted">未填</span>`}</strong></div>`;
-  const pillClass={attended:"",registered:"",cancelled:" off",absent:" warn"};
+  const pillClass={attended:"",registered:"",cancelled:" off",absent:" warn",cancel_pending:" warn"};
   const head=`<section class="card profile-head student-card"><div class="avatar" aria-hidden="true">${escapeHtml((c.name||"?").slice(0,1))}</div><div><h1>${escapeHtml(c.name)}</h1><p class="muted">會員編號 ${escapeHtml(c.member_no||"")}・${escapeHtml(c.region_name||"尚未分區")}${c.display_name&&!studentMode()?`・LINE：${escapeHtml(c.display_name)}`:""}</p>${studentMode()?`<button class="secondary small" data-action="student-logout">登出</button>`:""}</div></section>`;
   // 待繳費只在「已錄取或直接報名」時顯示（審核中／候補／未錄取先不提繳費；決策：先錄取→再通知繳費）
   const feePill=r=>{ if(r.payment_status!=="pending"||isFreeEvent(r.events)) return ""; if(r.review_status&&r.review_status!=="accepted") return ""; const amt=amountText(r.amount); return ` <span class="pill warn">待繳費${amt?` ${amt}`:""}</span>`; };
   // 審核／候補狀態 pill（學員端）；null＝直接報名成功
-  const regPill=r=>{ const s=r.review_status; return s==="pending"?`<span class="pill warn">審核中</span>`:s==="waitlisted"?`<span class="pill warn">候補中</span>`:s==="rejected"?`<span class="pill off">未錄取</span>`:s==="accepted"?`<span class="pill">已錄取</span>`:`<span class="pill">已報名</span>`; };
+  const regPill=r=>{ if(r.cancel_requested_at&&!r.cancelled_at) return `<span class="pill warn">取消待審</span>`; const s=r.review_status; return s==="pending"?`<span class="pill warn">審核中</span>`:s==="waitlisted"?`<span class="pill warn">候補中</span>`:s==="rejected"?`<span class="pill off">未錄取</span>`:s==="accepted"?`<span class="pill">已錄取</span>`:`<span class="pill">已報名</span>`; };
   const profile=`<section class="card student-card"><div class="card-title"><h2>個人資料</h2><button class="secondary small" data-action="edit-profile">修改資料</button></div>${row("姓名",c.name)}${row("手機",showPhone(c.phone))}${row("Email",c.email)}${row("性別",c.gender)}${row("生日",c.birth_date)}${row("居住縣市",c.residence_city)}${row("地址",c.address)}${row("接收活動訊息",c.marketing_consent?"已同意":"未同意")}</section>
     <p style="text-align:center;margin:12px 0 0"><a href="#myevents">查看我的活動 →</a></p>`;
   const events=`<section class="card student-card"><h2>即將參加</h2>${upcoming.length?`<p class="muted" style="margin:0 0 8px">點活動名稱可查看／修改報名資料。</p><ul class="student-list">${upcoming.map(r=>item(eventLabel(r.events),`${fmtDate(r.events.starts_at)}・${escapeHtml(r.events.location||"")}`,`${regPill(r)}${feePill(r)}`,`#register?event=${r.event_id}`)).join("")}</ul>`:`<p class="muted">目前沒有即將參加的活動。</p>`}</section>
@@ -2353,10 +2396,11 @@ function feePlanRow(p={},sessions=[]){
 }
 // ───── 報名方式（直接／審核）＋候補開關 編輯 ─────
 function signupModeBlock(e){
-  const mode=e.signup_mode==="review"?"review":"direct", wl=!!e.waitlist_on;
+  const mode=e.signup_mode==="review"?"review":"direct", wl=!!e.waitlist_on, cr=!!e.cancel_needs_review;
   return `<div class="field full"><label>報名方式</label>
     <div class="fee-modes">${[["direct","直接報名"],["review","需要審核"]].map(([k,l])=>`<label class="radio-pill"><input type="radio" name="signup_mode" value="${k}" ${mode===k?"checked":""}> ${l}</label>`).join("")}</div>
     <label style="display:block;margin-top:8px"><input type="checkbox" name="waitlist_on" ${wl?"checked":""}> 開放候補名單（名額滿了仍可報名候補，由工作人員手動遞補）</label>
+    <label style="display:block;margin-top:8px"><input type="checkbox" name="cancel_needs_review" ${cr?"checked":""}> 取消報名需審核（學員按取消＝送出申請，名額先保留，工作人員核准才真的取消）</label>
     <small class="muted">直接報名＝按了就報名成功；需要審核＝學員送出後顯示「審核中」，由工作人員錄取／候補／不錄取。</small>
   </div>`;
 }
@@ -2493,7 +2537,8 @@ async function saveEvent(data){
   // 報名方式（直接／審核）＋候補開關
   const signupMode=document.querySelector("#eventForm [name=signup_mode]:checked")?.value==="review"?"review":"direct";
   const waitlistOn=!!document.querySelector("#eventForm [name=waitlist_on]")?.checked;
-  const shared={org_id,visibility,shared_org_ids,title:data.title.trim(),theme:data.theme||"",registration_deadline:iso(data.registration_deadline),location:data.location?.trim()||null,fee_mode:feeMode,fee_amount,fee_note,signup_mode:signupMode,waitlist_on:waitlistOn,status:data.status,kind:data.kind==="course"?"course":"event"};
+  const cancelNeedsReview=!!document.querySelector("#eventForm [name=cancel_needs_review]")?.checked;
+  const shared={org_id,visibility,shared_org_ids,title:data.title.trim(),theme:data.theme||"",registration_deadline:iso(data.registration_deadline),location:data.location?.trim()||null,fee_mode:feeMode,fee_amount,fee_note,signup_mode:signupMode,waitlist_on:waitlistOn,cancel_needs_review:cancelNeedsReview,status:data.status,kind:data.kind==="course"?"course":"event"};
   if(feeMode==="plans"&&!readPlansEditor().length) return toast("多種費用方案：請至少新增一個方案，或改回單一費用／免費");
   // 活動 DM：只有真的換圖／移除時才寫入 image_url，資料庫還沒加欄位前，一般編輯不受影響
   let image_url=before?.image_url||null;
@@ -2947,6 +2992,9 @@ async function onClick(event){
   if(action==="withdraw-campaign") return setCampaignStatus(btn.dataset.id,"draft");
   if(action==="reject-campaign") return rejectCampaignForm(btn.dataset.id);
   if(action==="cancel-registration") return cancelRegistration(btn.dataset.event);
+  if(action==="cancel-approve") return cancelDecide(btn.dataset.id,true);
+  if(action==="cancel-reject") return cancelDecide(btn.dataset.id,false);
+  if(action==="edit-seen") return markEditSeen(btn.dataset.id);
   if(action==="quick-register") return quickRegister(btn);
   if(action==="back-to-event"){ event.preventDefault(); if(location.hash===btn.getAttribute("href")) return render(); location.hash=btn.getAttribute("href"); return; }
   if(action==="line-login-register"){ if(!lineReady()) return toast(LINE_NOT_READY); await liffReady; return lineLogin(); }
@@ -3213,20 +3261,32 @@ function demoRegister(data){
 }
 
 async function cancelRegistration(eventId){
+  const ev=state.events.find(x=>x.id===eventId);
+  const CANCEL_SENT="已送出取消申請，待工作人員確認", CANCEL_ALREADY="你已送出取消申請，工作人員確認中";
   if(!live){
     const contact=state.demoStudent?state.contacts.find(c=>c.id===state.demoStudent):state.contacts.find(c=>c.line_user_id===state.demoLine);
     const reg=contact&&state.registrations.find(r=>r.event_id===eventId&&r.contact_id===contact.id&&!r.cancelled_at);
     if(!reg)return toast("找不到可取消的報名");
+    if(ev?.cancel_needs_review){  // 取消需審核：只記申請、不釋名額、不忘記報名
+      if(reg.cancel_requested_at)return toast(CANCEL_ALREADY);
+      reg.cancel_requested_at=new Date().toISOString();
+      if(regMember&&regMember.eventId===eventId)regMember.cancelPending=true;
+      persist();toast(CANCEL_SENT);render();return;
+    }
     reg.cancelled_at=new Date().toISOString();reg.attendance_status="cancelled"; syncFeeDemo(reg);
     const e=state.events.find(x=>x.id===eventId); if(e&&e.registration_count>0)e.registration_count--;persist();toast("已取消報名");
     forgetRegistration(eventId); render();return;
   }
-  if(studentMode()){ const res=await memberApi("cancel",{event_id:eventId}); if(res.pending)return; if(res.error)return toast(res.error); toast("已取消報名"); await refreshEventCounts(); forgetRegistration(eventId); return render(); }
+  if(studentMode()){ const res=await memberApi("cancel",{event_id:eventId}); if(res.error)return toast(res.error);
+    if(res.pending){ toast(res.already?CANCEL_ALREADY:CANCEL_SENT); await checkRegisterMember(eventId); return render(); }
+    toast("已取消報名"); await refreshEventCounts(); forgetRegistration(eventId); return render(); }
   try{
     if(!lineReady()) return toast(LINE_NOT_READY);
     await liffReady;if(!lineSignedIn())return lineLogin();
     const res=await fetch(`${config.supabaseUrl}/functions/v1/line-auth`,{method:"POST",headers:{"Content-Type":"application/json",apikey:config.supabasePublishableKey},body:JSON.stringify({action:"cancel",event_id:eventId,idToken:window.liff.getIDToken()})});
-    const body=await res.json();if(!res.ok)throw new Error(body.error||"取消失敗");toast("已取消報名");
+    const body=await res.json();if(!res.ok)throw new Error(body.error||"取消失敗");
+    if(body.pending){ toast(body.already?CANCEL_ALREADY:CANCEL_SENT); await checkRegisterMember(eventId); return render(); }
+    toast("已取消報名");
     await refreshEventCounts(); forgetRegistration(eventId); render();
   }catch(error){toast(error.message);}
 }

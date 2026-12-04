@@ -644,7 +644,7 @@ export function findLegacyContact(contacts, { name, phone }) {
   return contacts.find(c => !c.line_user_id && !c.anonymized_at && c.phone === phone && clean(c.name) === clean(name)) || null;
 }
 
-export const ATTENDANCE_LABELS = { attended: "已參加", registered: "已報名", cancelled: "已取消", absent: "未出席" };
+export const ATTENDANCE_LABELS = { attended: "已參加", registered: "已報名", cancelled: "已取消", absent: "未出席", cancel_pending: "取消待審" };
 
 // ───── Excel／CSV 匯入 ─────
 
@@ -923,12 +923,22 @@ export function checkProfile(p = {}, today = new Date()) {
   return { value: { name, phone: p.phone, email: email || null, gender: p.gender, birth_date: birth || null, residence_city: city || null, address: address || null } };
 }
 
-// 學員活動紀錄的狀態：取消 → 已取消；報到過 → 已參加；活動已結束還沒報到 → 未出席；其他 → 已報名
+// 學員活動紀錄的狀態：取消 → 已取消；取消待審 → cancel_pending；報到過 → 已參加；活動已結束還沒報到 → 未出席；其他 → 已報名
 export function historyStatus(reg = {}, now = new Date()) {
   if (reg.cancelled_at) return "cancelled";
+  if (reg.cancel_requested_at) return "cancel_pending";
   if (reg.attendance_status === "attended") return "attended";
   const end = reg.events?.ends_at || reg.events?.starts_at;
   return end && new Date(end) < now ? "absent" : "registered";
+}
+
+// 後台「待處理」：取消待審（有 cancel_requested_at、還沒真的取消）＋ 有未讀修改（edited_at 比 edit_seen_at 新）。
+// rows 來自 event_roster（正式站）或 state.registrations（展示版），兩者欄位名相同。取消待審優先，不重複列入修改。
+export function pendingTasks(rows = []) {
+  const cancels = rows.filter(r => r.cancel_requested_at && !r.cancelled_at);
+  const edits = rows.filter(r => r.edited_at && !r.cancelled_at && !r.cancel_requested_at
+    && (!r.edit_seen_at || new Date(r.edited_at) > new Date(r.edit_seen_at)));
+  return { cancels, edits, count: cancels.length + edits.length };
 }
 
 // 沒有 LINE 的學員用帳號密碼登入：Email 帳號直接用；手機帳號（+886912345678）轉成不會收信的登入 Email。
