@@ -826,19 +826,25 @@ export function eventTagsAfterCheckin(tags = [], title = "", attended, otherAtte
   return otherAttendedTitles.some(t => String(t).trim().slice(0, 40) === name) ? tags : tags.filter(t => t !== name);
 }
 
-// 課程繳費標籤：課程報名改成「已繳費」就貼「課程名稱 已繳費」（同名多場次共用一個）；
-// 改回未繳費／免費／已退款或取消報名時拿掉，但同名課程還有其他已繳費紀錄就保留。規則與資料庫 tag_paid_course 相同。
-export function paidCourseTag(title = "") {
-  const name = String(title).trim().slice(0, 36);
-  return name ? `${name} 已繳費` : "";
+// 課程繳費標籤：課程報名改成「已繳費」就貼「名稱_場次名稱 已繳費」（2026-12-05，Rosanna 需求第2區，與報到標籤一致）；
+// 單場課程（沒有場次名稱）＝只有名稱。名稱部分上限 36 字，留空間給「 已繳費」。
+// 改回未繳費／免費／已退款或取消報名時拿掉，但同名同場次還有其他已繳費紀錄就保留。規則與資料庫 tag_paid_course 相同。
+// 相容舊呼叫：傳字串就當作只有名稱的課程。
+export function paidCourseTag(event = {}) {
+  const ev = typeof event === "string" ? { title: event } : (event || {});
+  const t = String(ev.title || "").trim();
+  if (!t) return "";
+  const s = String(ev.session_name || "").trim();
+  const base = (s ? `${t}_${s}` : t).slice(0, 36);
+  return `${base} 已繳費`;
 }
 // 分期繳費（installment）和已繳費同樣算「已繳」：課程已繳費標籤、週報已收、名單已繳人數（louis趙 2026-11-15 決定）
 export const isPaidStatus = status => status === "paid" || status === "installment";
-export function courseTagsAfterPayment(tags = [], title = "", paid, otherPaidTitles = []) {
-  const tag = paidCourseTag(title);
+export function courseTagsAfterPayment(tags = [], event = {}, paid, otherPaidEvents = []) {
+  const tag = paidCourseTag(event);
   if (!tag) return tags;
   if (paid) return tags.includes(tag) ? tags : [...tags, tag];
-  return otherPaidTitles.some(t => paidCourseTag(t) === tag) ? tags : tags.filter(t => t !== tag);
+  return otherPaidEvents.some(e => paidCourseTag(e) === tag) ? tags : tags.filter(t => t !== tag);
 }
 
 // 標籤管理（參考 MAAC）：標籤名稱最多 40 字；時效空白＝永久，填 N＝貼上後 N 天內有效（1～3650）；分類最多 20 字。
