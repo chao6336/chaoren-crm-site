@@ -486,6 +486,12 @@ export function eventLabel(event) {
   return event.session_name ? `${event.title}｜${event.session_name}` : event.title;
 }
 
+// 活動自訂完成訊息（第1區D）：清掉前後空白、限長；空字串回 null（＝只顯示系統預設）。
+export function cleanDoneMessage(text, max = 500) {
+  const t = String(text == null ? "" : text).trim();
+  return t ? t.slice(0, max) : null;
+}
+
 // 活動圖片陣列（第1區C 多圖）：優先用 image_urls，沒有就退回舊的單圖 image_url；最多 max 張。
 // 舊的單圖活動（只有 image_url）照樣顯示，不用改資料。
 export function eventImages(event, max = 3) {
