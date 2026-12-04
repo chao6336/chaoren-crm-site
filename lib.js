@@ -470,6 +470,8 @@ export function eventState(event, now = new Date()) {
 // 只合併目前「報名中」的場次（連結本身那場不論狀態都保留），往年同名活動早已截止，不會被混進來。
 const byStart = (a, b) => new Date(a.starts_at) - new Date(b.starts_at);
 export function eventSessions(events, event, now = new Date()) {
+  // 隱藏場次選單（第1區B）：這個活動只報名連結指定的這一場，不合併同系列其他場次。
+  if (event.hide_sessions) return [event];
   const title = (event.title || "").trim();
   const same = event.series_id ? e => e.series_id === event.series_id : e => !e.series_id && (e.title || "").trim() === title;
   return events.filter(e => e.id === event.id || (same(e) && eventState(e, now) === "報名中")).sort(byStart);
