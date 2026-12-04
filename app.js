@@ -1,4 +1,4 @@
-import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, shareUrl, isEventId, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword } from "./lib.js?v=20261204-4";
+import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, shareUrl, isEventId, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword } from "./lib.js?v=20261205-1";
 
 const config = window.CRM_CONFIG || {};
 const live = !config.demoMode && config.supabaseUrl && config.supabasePublishableKey;
@@ -403,6 +403,7 @@ function render(){
   if(name==="register"&&$(".reg-form")) refreshConditional(document);
   if(name==="register"){ const id=query().get("event")||(live||!IS_ADMIN?"":state.events[0]?.id); if(id&&$("#regAction")&&regMember?.eventId!==id) checkRegisterMember(id); }
   if(name==="register"&&window.qrcode&&$("#qr")){ const code=window.qrcode(0,"M");code.addData(publicUrl());code.make();$("#qr").innerHTML=code.createSvgTag(4,0); }
+  initCarousels();
   $("#app").focus();
 }
 
@@ -2351,7 +2352,7 @@ function eventForm(id,newKind){
     <input type="hidden" name="kind" value="${kindOf(e)}"><!-- 類型由所在頁面（活動／課程）決定，不讓使用者改 -->
     <div class="field full"><label>名稱 *</label><input name="title" required maxlength="120" value="${v("title")}"></div>
     <div class="field full"><label>說明</label><textarea name="theme" maxlength="1000">${v("theme")}</textarea></div>
-    <div class="field full"><label>活動 DM 圖片（選填，JPG／PNG／WebP；會公開顯示在報名頁最上方，請不要放含學員個資的圖片）</label>${safeDmUrl(e.image_url)?`<div class="img-current"><img src="${escapeHtml(e.image_url)}" alt="目前的 DM"><label><input type="checkbox" name="remove_image"> 移除這張圖片</label></div>`:""}<input type="file" id="eventImage" accept="image/jpeg,image/png,image/webp"><img id="eventImagePreview" alt="DM 預覽" hidden></div>
+    <div class="field full"><label>活動 DM 圖片（選填，最多 3 張，JPG／PNG／WebP；會公開顯示在報名頁最上方，請不要放含學員個資的圖片）</label>${eventImages(e).filter(safeDmUrl).map(u=>`<div class="img-current"><img src="${escapeHtml(u)}" alt="目前的圖片"><label><input type="checkbox" name="remove_image" value="${escapeHtml(u)}"> 移除這張</label></div>`).join("")}<input type="file" id="eventImages" accept="image/jpeg,image/png,image/webp" multiple><div id="eventImagesPreview" class="img-preview-row"></div><small class="muted">最多 3 張；超過的會略過。想換圖就勾「移除」舊圖再上傳新圖。第一張是主圖（分享時顯示）。</small></div>
     <div class="field full"><label>場次</label><div id="sessionRows">${rows.map(sessionRow).join("")}</div><div class="actions"><button type="button" class="secondary" data-action="add-session">＋ 新增場次</button></div><small class="muted">只有一場就不用填場次名稱。兩場以上會共用一張報名 QR，學員報名時勾選要參加哪幾場；每場各自計算名額、各自報到。</small></div>
     <div class="field"><label>報名截止（選填，留空＝不設截止）</label><input name="registration_deadline" type="datetime-local" value="${toLocalInput(e.registration_deadline)}"></div>
     <div class="field"><label>地點（選填）</label><input name="location" value="${v("location")}"></div>
@@ -2550,12 +2551,13 @@ async function saveEvent(data){
   const hideSessions=!!document.querySelector("#eventForm [name=hide_sessions]")?.checked;
   const shared={org_id,visibility,shared_org_ids,title:data.title.trim(),theme:data.theme||"",registration_deadline:iso(data.registration_deadline),location:data.location?.trim()||null,fee_mode:feeMode,fee_amount,fee_note,signup_mode:signupMode,waitlist_on:waitlistOn,cancel_needs_review:cancelNeedsReview,unlisted,hide_sessions:hideSessions,status:data.status,kind:data.kind==="course"?"course":"event"};
   if(feeMode==="plans"&&!readPlansEditor().length) return toast("多種費用方案：請至少新增一個方案，或改回單一費用／免費");
-  // 活動 DM：只有真的換圖／移除時才寫入 image_url，資料庫還沒加欄位前，一般編輯不受影響
-  let image_url=before?.image_url||null;
-  if(data.remove_image) image_url=null;
-  const dmFile=$("#eventImage")?.files?.[0];
-  if(dmFile){ const up=await uploadCampaignImage(dmFile,"event-images"); if(up.error) return toast(up.error); image_url=up.url; }
-  if(image_url!==(before?.image_url||null)) shared.image_url=image_url;
+  // 活動 DM 多圖（第1區C，最多 3 張）：保留沒被勾「移除」的舊圖，加上新上傳的，取前 3 張；第一張當主圖（image_url）。
+  const prevImages=eventImages(before||{});
+  const removedUrls=[...document.querySelectorAll("#eventForm [name=remove_image]:checked")].map(x=>x.value);
+  let images=prevImages.filter(u=>!removedUrls.includes(u));
+  for(const f of [...($("#eventImages")?.files||[])]){ if(images.length>=3) break; const up=await uploadCampaignImage(f,"event-images"); if(up.error) return toast(up.error); images.push(up.url); }
+  images=images.slice(0,3);
+  if(JSON.stringify(images)!==JSON.stringify(prevImages)){ shared.image_urls=images; shared.image_url=images[0]||null; }
   if($("#questionRows")){
     const form=readFormEditor(), prev=cleanForm(before?.form||{});
     if(document.querySelectorAll("#questionRows .question-row").length>form.questions.length) return toast("有題目沒填題目文字，或單選／多選沒有選項；請補上或刪除那一題");
@@ -3070,7 +3072,7 @@ document.addEventListener("change",event=>{
   if(event.target.dataset?.q==="type"){ const box=event.target.closest(".question-row")?.querySelector("[data-q-options]"); if(box) box.hidden=!["single","multi"].includes(event.target.value); }
   if(event.target.closest?.("#questionRows")) refreshWhenRows();
   if(event.target.form?.id==="eventForm"&&["visibility","org_id"].includes(event.target.name)){ const f=event.target.form, box=f.querySelector("[data-shared-box]"); box.hidden=f.elements.visibility.value!=="selected"; box.querySelectorAll("[data-shared-org]").forEach(l=>{ l.hidden=l.dataset.sharedOrg===f.elements.org_id.value; if(l.hidden) l.querySelector("input").checked=false; }); return; }
-  if(event.target.id==="eventImage"){ const f=event.target.files?.[0], img=$("#eventImagePreview"); if(img){ img.hidden=!f; if(f) img.src=URL.createObjectURL(f); } return; }
+  if(event.target.id==="eventImages"){ const box=$("#eventImagesPreview"); if(box){ const files=[...(event.target.files||[])].slice(0,3); box.innerHTML=files.map(f=>`<img alt="預覽" src="${URL.createObjectURL(f)}">`).join(""); } return; }
   if(event.target.id==="campaignImage"){ const f=event.target.files?.[0], img=$("#campaignImagePreview"); if(img){ img.hidden=!f; if(f) img.src=URL.createObjectURL(f); } return; }
   if(event.target.dataset.pick){ event.target.checked?campaignPick.add(event.target.dataset.pick):campaignPick.delete(event.target.dataset.pick); return updateAudienceCount(); }
   if(event.target.id==="pickTag"||event.target.id==="pickRegion") return renderPickList();
@@ -3408,7 +3410,25 @@ async function uploadCampaignImage(file,bucket="campaign-images"){
 }
 // 活動 DM 網址只接受 https（雲端）或展示版存在瀏覽器裡的 JPG
 function safeDmUrl(u){ return typeof u==="string"&&(/^https:\/\/[^\s"'<>]+$/.test(u)||(!live&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u))); }
-function dmBlock(event){ return safeDmUrl(event?.image_url)?`<button type="button" class="event-dm" data-action="zoom-dm" aria-label="放大活動 DM"><img src="${escapeHtml(event.image_url)}" alt="${escapeHtml(event.title||"")} 活動 DM"></button>`:""; }
+function dmBlock(event){
+  const imgs=eventImages(event).filter(safeDmUrl);
+  if(!imgs.length) return "";
+  const slide=(u,i)=>`<button type="button" class="event-dm" data-action="zoom-dm" aria-label="放大活動 DM 第 ${i+1} 張"><img src="${escapeHtml(u)}" alt="${escapeHtml(event.title||"")} 活動 DM ${i+1}"></button>`;
+  if(imgs.length===1) return slide(imgs[0],0);
+  // 多圖（第1區C）：左右滑的輪播，下方小圓點；點任一張可放大
+  const dots=imgs.map((_,i)=>`<button type="button" class="carousel-dot${i===0?" on":""}" data-carousel-dot="${i}" aria-label="第 ${i+1} 張"></button>`).join("");
+  return `<div class="event-carousel" data-carousel><div class="carousel-track">${imgs.map(slide).join("")}</div><div class="carousel-dots">${dots}</div></div>`;
+}
+// 輪播：捲動時更新小圓點、點圓點捲到該張。每次 render 後呼叫（DOM 會重建，用 data-wired 防重複綁定）。
+function initCarousels(){
+  document.querySelectorAll("[data-carousel]").forEach(c=>{
+    const track=c.querySelector(".carousel-track"), dots=[...c.querySelectorAll(".carousel-dot")];
+    if(!track||!dots.length||c.dataset.wired) return; c.dataset.wired="1";
+    const sync=()=>{ const i=Math.round(track.scrollLeft/Math.max(1,track.clientWidth)); dots.forEach((d,k)=>d.classList.toggle("on",k===i)); };
+    track.addEventListener("scroll",()=>window.requestAnimationFrame(sync),{passive:true});
+    dots.forEach((d,k)=>d.addEventListener("click",()=>track.scrollTo({left:k*track.clientWidth,behavior:"smooth"})));
+  });
+}
 function pickCandidates(){
   const tag=$("#pickTag")?.value||"", region=$("#pickRegion")?.value||"", q=($("#pickSearch")?.value||"").trim().toLowerCase();
   return state.contacts.filter(campaignEligible).filter(c=>(!tag||(c.tags||[]).includes(tag))&&(!region||(region==="none"?!c.region_id:c.region_id===region))&&(!q||`${c.name} ${c.member_no||""}`.toLowerCase().includes(q)));

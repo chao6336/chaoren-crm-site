@@ -486,6 +486,15 @@ export function eventLabel(event) {
   return event.session_name ? `${event.title}｜${event.session_name}` : event.title;
 }
 
+// 活動圖片陣列（第1區C 多圖）：優先用 image_urls，沒有就退回舊的單圖 image_url；最多 max 張。
+// 舊的單圖活動（只有 image_url）照樣顯示，不用改資料。
+export function eventImages(event, max = 3) {
+  const list = Array.isArray(event?.image_urls) ? event.image_urls : [];
+  const urls = list.filter(u => typeof u === "string" && u.trim());
+  const base = urls.length ? urls : (event?.image_url ? [event.image_url] : []);
+  return base.slice(0, Math.max(0, max));
+}
+
 // 費用模式：free／single／plans。舊活動沒有 fee_mode 欄位時當作 single（照 fee_note 判斷）。
 export function feeModeOf(event) {
   const m = event?.fee_mode;
