@@ -291,7 +291,10 @@ async function boot(){
   else if(live){
     // 後台的報名頁只給工作人員看；學員拿到這種網址，送回前台的同一個報名頁
     const hash=location.hash; await loadLiveData();
-    if(hash.startsWith("#register")&&!STAFF_ROLES.includes(state.role)) return location.replace(publicUrl(hash));
+    // 已登入但不是工作人員（真的學員拿到後台報名連結）→ 送回前台同一報名頁。
+    // 未登入時 loadLiveData 已把畫面導到登入頁；此時要留在後台顯示登入，不可彈去學員站，否則工作人員只要網址停在 #register 就永遠看不到後台登入（2026-12-06 加固）。
+    const { data:{ session:bootSession } }=await supabase.auth.getSession();
+    if(bootSession&&hash.startsWith("#register")&&!STAFF_ROLES.includes(state.role)) return location.replace(publicUrl(hash));
   }
   else {
     if(IS_ADMIN) document.querySelectorAll("[data-demo-only]").forEach(el=>el.hidden=false);
