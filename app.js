@@ -1403,7 +1403,8 @@ async function checkRegisterMember(eventId){
     let loggedIn=false;
     if(lineReady()){ try{ await liffReady; loggedIn=lineSignedIn(); }catch{} }
     // 帳密學員（含同時是會員的工作人員）剛登入或用深連結首次開頁時，LINE 身分為空；只要有 Supabase 登入就當學員去問 me，避免誤顯示訪客報名表單（純訪客沒有登入，行為不變）
-    if(!loggedIn){ try{ const {data:{session}}=await supabase.auth.getSession(); if(session){ setStudentMode(true); loggedIn=true; } }catch{} }
+    // 只在學員前台這樣做：後台（/admin/）的工作人員預覽報名頁時不可進學員模式，否則 member 回 NOT_STUDENT 會把整個登入 session 登出（2026-12-06 修）
+    if(!loggedIn&&!IS_ADMIN){ try{ const {data:{session}}=await supabase.auth.getSession(); if(session){ setStudentMode(true); loggedIn=true; } }catch{} }
     if(!loggedIn){ regMember={eventId,status:"guest",loggedOut:true}; return route()==="register"&&render(); }
   }
   const data=await memberApi("me"); if(data.pending)return;
