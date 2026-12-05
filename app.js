@@ -1,4 +1,4 @@
-import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword } from "./lib.js?v=20261205-3";
+import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword } from "./lib.js?v=20261205-4";
 
 const config = window.CRM_CONFIG || {};
 const live = !config.demoMode && config.supabaseUrl && config.supabasePublishableKey;
@@ -189,7 +189,7 @@ function renderOrgPicker(){
 }
 function switchOrg(id){ state.org=id; try{ localStorage.setItem("chaoren-crm-org",id); }catch{} persist(); showUser(); render(); }
 // 學員看的頁面：不顯示後台選單，資料只走 LINE 身分。
-const STUDENT_ROUTES=["me","myevents","scan","signin","activate","apply"];
+const STUDENT_ROUTES=["me","myevents","checkinarea","scan","signin","activate","apply"];
 // 學員前台只開放這些頁面，其他頁面一律轉到 /admin/
 const PUBLIC_ROUTES=["register",...STUDENT_ROUTES];
 // 對外分享的報名網址一律指向學員前台，工作人員在後台打開報名頁也一樣
@@ -392,9 +392,10 @@ function render(){
   if($("#homeBtn")) $("#homeBtn").hidden=name==="register"&&!query().get("event");
   // 工作人員已有完整活動資料，不能被公開活動資料蓋掉
   if(live&&name==="register"&&!state.eventsLoaded&&!STAFF_ROLES.includes(state.role)){ $("#app").innerHTML="<div class='empty'>載入活動中…</div>"; loadPublicEvent().then(render); return; }
-  const views={dashboard,events,courses,roster:rosterPage,pending:pendingPage,contacts,tags:tagsPage,checkin,messages,governance,users,register,login,me,"myevents":me,scan,import:importPage,sponsors,weekly,"set-password":setPassword,signin,activate,apply,applications,manual:manualPage};
+  const views={dashboard,events,courses,roster:rosterPage,pending:pendingPage,contacts,tags:tagsPage,checkin,messages,governance,users,register,login,me,"myevents":me,checkinarea:checkinArea,scan,import:importPage,sponsors,weekly,"set-password":setPassword,signin,activate,apply,applications,manual:manualPage};
   $("#app").innerHTML=(views[name]||dashboard)();
   if(name==="me"||name==="myevents")loadMe();
+  if(name==="checkinarea")loadCheckinArea();
   if(name==="roster"){ filterRoster(); const k=kindOf(state.events.find(e=>e.id===query().get("event"))); document.querySelector(`.sidebar a[data-route="${KIND_ROUTES[k]}"]`)?.classList.add("active"); }
   if(name==="tags")filterTagRows();
   if(name==="users")loadStaffList();
@@ -486,7 +487,7 @@ function eventsPage(kind){
     canAssignOf(e)&&`<a href="#${home}" data-action="assign-staff" data-id="${e.id}">志工</a>`,
     canEvents(e)&&`<a href="#${home}" data-action="edit-event" data-id="${e.id}">編輯</a>`,isAdmin()&&`<a href="#${home}" class="danger-link" data-action="delete-event" data-id="${e.id}">刪除</a>`].filter(Boolean).join("　")||`<span class="muted">—</span>`;
   const create=`${list.some(canExportOf)?`<button class="secondary" data-action="export-pick" data-kind="${kind}">匯出</button>`:""}${canEvents()?`<button data-action="edit-event" data-kind="${kind}">＋ 建立${K}</button>`:""}`;
-  return `${pageHead(`${K}管理`,`建立${K}、查看報名進度並取得公開連結。`,create)}<div class="table-wrap"><table><thead><tr><th>${K}</th><th>日期</th><th>地點</th><th>報名</th><th>狀態</th><th>操作</th></tr></thead><tbody>${list.map(e=>`<tr><td><a href="#register?event=${e.id}" title="打開報名頁"><strong>${escapeHtml(eventLabel(e))}</strong></a><br><small>${escapeHtml(e.theme)}</small> ${orgTag(e)}${e.unlisted?`<span class="pill off">🔒不公開</span>`:""}${e.hide_sessions?`<span class="pill off">隱藏場次</span>`:""}</td><td>${eventWhen(e)}</td><td>${escapeHtml(e.location||"")}</td><td>${e.registration_count}/${e.capacity??"不限"}</td><td><span class="pill">${eventState(e)}</span></td><td>${ops(e)}</td></tr>`).join("")||`<tr><td colspan="6" class="empty">還沒有${K}</td></tr>`}</tbody></table></div>`;
+  return `${pageHead(`${K}管理`,`建立${K}、查看報名進度並取得公開連結。`,create)}<div class="table-wrap"><table><thead><tr><th>${K}</th><th>日期</th><th>地點</th><th>報名</th><th>狀態</th><th>操作</th></tr></thead><tbody>${list.map(e=>`<tr><td><a href="#register?event=${e.id}" title="打開報名頁"><strong>${escapeHtml(eventLabel(e))}</strong></a><br><small>${escapeHtml(e.theme)}</small> ${orgTag(e)}${e.unlisted?`<span class="pill off">🔒不公開</span>`:""}${e.hide_sessions?`<span class="pill off">隱藏場次</span>`:""}${e.checkin_enabled?`<span class="pill">🪧報到專區</span>`:""}</td><td>${eventWhen(e)}</td><td>${escapeHtml(e.location||"")}</td><td>${e.registration_count}/${e.capacity??"不限"}</td><td><span class="pill">${eventState(e)}</span></td><td>${ops(e)}</td></tr>`).join("")||`<tr><td colspan="6" class="empty">還沒有${K}</td></tr>`}</tbody></table></div>`;
 }
 
 // only：只列這些區域（有區域範圍的人新增／編輯會員時，區域只能選範圍內的）
@@ -1842,6 +1843,29 @@ function demoMemberApi(action,payload){
     if(!already){ Object.assign(reg,{attendance_status:"attended",cancelled_at:null,checked_in_at:new Date().toISOString()}); registerFeeDemo(reg); me.last_interaction_at=new Date().toISOString(); me.tags=eventTagsAfterCheckin(me.tags||[],eventTagName(event),true); }
     persist(); return {ok:true,already,joined,checkedInAt:reg.checked_in_at,name:me.name,eventTitle:event.title,region:me.region_id?regionName(me.region_id):null};
   }
+  // 會員報到專區（第4區）展示版：規則同 member 函式 checkin_list／self_checkin＋資料庫 member_self_checkin
+  if(action==="checkin_list"){
+    if(!me)return notMember;
+    const now=new Date();
+    const myTagIds=(state.tags||[]).filter(t=>(me.tags||[]).includes(t.name)).map(t=>String(t.id));
+    const sessions=state.events.filter(e=>e.checkin_enabled&&["published","completed"].includes(e.status)&&checkinAreaOpen(e,now)&&checkinAudienceAllows(myTagIds,e))
+      .map(e=>({id:e.id,title:e.title,session_name:e.session_name,location:e.location,starts_at:e.starts_at,ends_at:e.ends_at}));
+    return {ok:true,sessions};
+  }
+  if(action==="self_checkin"){
+    const event=state.events.find(e=>e.id===payload.event_id);
+    if(!event||!["published","completed"].includes(event.status))return {error:"這堂課目前未開放",code:"EVENT_CLOSED"};
+    if(!event.checkin_enabled)return {error:"這堂課沒有開放報到專區自助報到",code:"NOT_CHECKIN_EVENT"};
+    if(!checkinAreaOpen(event,new Date())){ const w=checkinWindow(event); const notOpen=w.opensAt&&new Date()<w.opensAt; return notOpen?{error:"報到還沒開放，請在報到時段內再試",code:"NOT_OPEN"}:{error:"這堂課的報到已結束",code:"CHECKIN_CLOSED"}; }
+    if(!me)return notMember;
+    const myTagIds=(state.tags||[]).filter(t=>(me.tags||[]).includes(t.name)).map(t=>String(t.id));
+    if(!checkinAudienceAllows(myTagIds,event))return {error:"這堂課不開放給你報到",code:"NOT_ELIGIBLE"};
+    let reg=state.registrations.find(r=>r.event_id===event.id&&r.contact_id===me.id); let already=false;
+    if(!reg){ reg={id:crypto.randomUUID(),event_id:event.id,contact_id:me.id,payment_status:"pending",source:"self-checkin",registered_at:new Date().toISOString()}; state.registrations.push(reg); event.registration_count=(event.registration_count||0)+1; }
+    else if(reg.attendance_status==="attended"&&!reg.cancelled_at) already=true;
+    if(!already){ Object.assign(reg,{attendance_status:"attended",cancelled_at:null,checked_in_at:new Date().toISOString()}); registerFeeDemo(reg); me.last_interaction_at=new Date().toISOString(); me.tags=eventTagsAfterCheckin(me.tags||[],eventTagName(event),true); }
+    persist(); return {ok:true,already,checkedInAt:reg.checked_in_at,name:me.name,eventTitle:event.title,region:me.region_id?regionName(me.region_id):null};
+  }
 }
 // 展示版的會員報名（含問卷與家人）：規則同 member 函式＋資料庫 member_register_form
 function demoRegisterForm(me,payload){
@@ -1969,6 +1993,32 @@ async function runScan({quickJoin=false}={}){
   $("#studentArea").innerHTML=`<article class="card result-card ok"><div class="result-icon" aria-hidden="true">✓</div><h1>${data.already?"你已經報到過了":data.joined?"報到成功，歡迎加入！":"報到成功"}</h1><p class="result-name">${escapeHtml(data.name)}${data.region?`・${escapeHtml(data.region)}`:""}</p><p>${escapeHtml(data.eventTitle)}</p><p class="muted">報到時間 ${fmtDate(data.checkedInAt)}</p><a class="button" href="#myevents">看我的活動紀錄</a></article>`;
 }
 
+// ───── 會員報到專區（第4區）：用點的自助報到 ─────
+function checkinArea(){ return `${demoLinePicker()}<div id="studentArea"><div class="empty">正在用 LINE 確認身分…</div></div>`; }
+async function loadCheckinArea(){
+  // 同 loadMe：一般瀏覽器還沒登入 LINE，先讓學員選登入方式
+  if(live&&!studentMode()&&lineReady()){
+    let ready=false; try{ await liffReady; ready=window.liff.isInClient()||lineSignedIn(); }catch{}
+    if(!ready){ const area=$("#studentArea"); if(area) area.innerHTML=`<article class="card student-card" style="max-width:480px;margin:20px auto;text-align:center"><h1>會員報到專區</h1><p>請選擇登入方式</p><div class="actions" style="justify-content:center"><button data-action="line-login-me">用 LINE 登入</button><a class="button secondary" href="#signin">用帳號密碼登入</a></div></article>`; return; }
+  }
+  const data=await memberApi("checkin_list"); if(data.pending)return;
+  const area=$("#studentArea"); if(!area)return;
+  if(data.error){ area.innerHTML=`<div class="notice">${escapeHtml(data.error)}</div>`; return; }
+  if(data.code==="PENDING"){ area.innerHTML=pendingCard(data.name); return; }
+  if(data.code==="NOT_MEMBER"){ area.innerHTML=signupForm(data,"checkinarea"); return; }
+  const sessions=data.sessions||[];
+  const list=sessions.length?`<ul class="student-list">${sessions.map(s=>`<li class="student-item"><div><strong>${escapeHtml(s.session_name?`${s.title}｜${s.session_name}`:s.title)}</strong><small>${s.starts_at?fmtDate(s.starts_at):"時間未定"}${s.location?`・${escapeHtml(s.location)}`:""}</small></div><button class="button" data-action="self-checkin" data-id="${escapeHtml(s.id)}">確認報到</button></li>`).join("")}</ul>`:`<p class="muted">目前沒有開放報到的課程。報到時段開始後再回來，或改用掃現場 QR 報到。</p>`;
+  area.innerHTML=`<section class="card student-card"><h1>會員報到專區</h1><p class="muted" style="margin:0 0 10px">點「確認報到」就完成，不用填資料、不用先報名。只會顯示目前開放、而且開放給你的課程。</p>${list}</section><p style="text-align:center;margin:12px 0 0"><a href="#me">← 回會員中心</a></p>`;
+}
+async function doSelfCheckin(eventId,btn){
+  if(btn){ btn.disabled=true; btn.textContent="報到中…"; }
+  const data=await memberApi("self_checkin",{event_id:eventId}); if(data.pending)return;
+  const area=$("#studentArea"); if(!area)return;
+  if(data.code==="NOT_MEMBER"){ area.innerHTML=signupForm(data,"checkinarea"); return; }
+  if(data.error){ toast(data.error); if(btn){ btn.disabled=false; btn.textContent="確認報到"; } loadCheckinArea(); return; }
+  area.innerHTML=`<article class="card result-card ok"><div class="result-icon" aria-hidden="true">✓</div><h1>${data.already?"你已經報到過了":"報到成功"}</h1><p class="result-name">${escapeHtml(data.name)}${data.region?`・${escapeHtml(data.region)}`:""}</p><p>${escapeHtml(data.eventTitle)}</p>${data.checkedInAt?`<p class="muted">報到時間 ${fmtDate(data.checkedInAt)}</p>`:""}<div class="actions" style="justify-content:center"><a class="button" href="#checkinarea">回報到專區</a><a class="button secondary" href="#myevents">看我的活動紀錄</a></div></article>`;
+}
+
 function signupForm(data,next){
   return `<article class="card student-card"><h1>第一次見面，請填基本資料</h1><p class="muted">以前填過紙本或報名表的朋友，手機和姓名都對得上時，系統會自動接上你的舊紀錄。</p>
   <form id="signupForm"><input type="hidden" name="next" value="${next}"><div class="form-grid">
@@ -1992,7 +2042,7 @@ async function submitSignup(data){
   const result=await memberApi("signup",{...data,privacy:data.privacy==="on",marketing:data.marketing==="on"}); if(result.pending)return;
   if(result.error){ if(btn)btn.disabled=false; return toast(result.error); }
   toast(result.linked?"已接上你以前的紀錄":"註冊完成");
-  if(data.next==="scan")runScan(); else loadMe();
+  if(data.next==="scan")runScan(); else if(data.next==="checkinarea")loadCheckinArea(); else loadMe();
 }
 
 // ───── 總管理：產生報到 QR Code ─────
@@ -2351,6 +2401,7 @@ function eventForm(id,newKind){
   const e=id?state.events.find(x=>x.id===id):{fee_note:"免費",status:"published",kind:newKind==="course"?"course":"event",org_id:curOrg(),visibility:"org",shared_org_ids:[]}; if(!e)return;
   if(!canEvents(e))return toast("只有這個單位的管理者與活動管理者可以編輯活動");
   const v=key=>escapeHtml(e[key]??""), rows=id?seriesOf(state.events,e):[e], K=KIND_LABELS[kindOf(e)];
+  const checkinTagIds=Array.isArray(e.checkin_audience_tags)?e.checkin_audience_tags.map(String):[]; // 報到專區開放對象（標籤 id）
   modal(`<h2>${id?"編輯":"建立"}${K}</h2><form id="eventForm"><input type="hidden" name="event_id" value="${id||""}"><input type="hidden" name="removed_sessions" value=""><div class="form-grid">
     <input type="hidden" name="kind" value="${kindOf(e)}"><!-- 類型由所在頁面（活動／課程）決定，不讓使用者改 -->
     <div class="field full"><label>名稱 *</label><input name="title" required maxlength="120" value="${v("title")}"></div>
@@ -2367,6 +2418,18 @@ function eventForm(id,newKind){
     <div class="field full"><label>顯示設定</label>
       <label style="display:block;margin-top:4px"><input type="checkbox" name="unlisted" ${e.unlisted?"checked":""}> 不公開（不列在學員端活動清單，仍可用報名連結／QR 報名）</label>
       <label style="display:block;margin-top:8px"><input type="checkbox" name="hide_sessions" ${e.hide_sessions?"checked":""}> 隱藏場次選單（報名頁不顯示場次選單，學員直接報名這個連結的場次）</label>
+    </div>
+    <div class="field full"><label>報到設定（會員報到專區・第4區）</label>
+      <label style="display:block;margin-top:4px"><input type="checkbox" name="checkin_enabled" ${e.checkin_enabled?"checked":""}> 開放「會員報到專區」自助報到（這堂課會出現在報到專區，會員 LINE 一鍵登入後點確認即完成報到，不用先報名）</label>
+      <div class="form-grid" style="margin-top:8px">
+        <div class="field"><label>報到開放時間（選填）</label><input name="checkin_opens_at" type="datetime-local" value="${toLocalInput(e.checkin_opens_at)}"></div>
+        <div class="field"><label>報到結束時間（選填）</label><input name="checkin_closes_at" type="datetime-local" value="${toLocalInput(e.checkin_closes_at)}"></div>
+      </div>
+      <small class="muted">留空＝依場次時間自動（開始前 3 小時～結束後 2 小時）。報到時段外，會員看得到課程但點不了。</small>
+      <label style="display:block;margin-top:10px">開放對象</label>
+      <div class="fee-modes"><label class="radio-pill"><input type="radio" name="checkin_audience" value="all" ${checkinTagIds.length?"":"checked"}> 全體會員</label><label class="radio-pill"><input type="radio" name="checkin_audience" value="tags" ${checkinTagIds.length?"checked":""}> 只限指定標籤</label></div>
+      <div class="plan-sessions" style="margin-top:6px">${(state.tags||[]).length?(state.tags||[]).map(t=>`<label><input type="checkbox" name="checkin_tag" value="${escapeHtml(t.id)}" ${checkinTagIds.includes(String(t.id))?"checked":""}> ${escapeHtml(t.name)}</label>`).join("　"):`<small class="muted">目前沒有標籤，可到「標籤」頁建立</small>`}</div>
+      <small class="muted">選「只限指定標籤」時，只有被貼到勾選標籤的會員能在報到專區看到並報到（後端強制）；「全體會員」時忽略勾選。報到課程若不想出現在一般報名清單，可一併勾上面的「不公開」。</small>
     </div>
     <div class="field full"><label>報名完成訊息（選填）</label><textarea name="done_message" maxlength="500" rows="3" placeholder="會接在系統預設（感謝＋繳費提醒）下面，例如：集合在一樓大廳、記得攜帶瑜伽墊、加入 LINE 群：…">${v("done_message")}</textarea><small class="muted">留空＝只顯示系統預設訊息。這段會顯示在學員報名完成的畫面。</small></div>
     <button class="field full">儲存${K}</button>${id&&rows.length===1&&isAdmin()?`<button type="button" class="field full danger" data-action="delete-event" data-id="${id}">刪除${K}</button>`:""}</div></form>`);
@@ -2553,7 +2616,14 @@ async function saveEvent(data){
   // 顯示設定（第1區B）：不公開＝不列在學員清單仍可連結報名；隱藏場次選單＝報名頁不顯示場次選單
   const unlisted=!!document.querySelector("#eventForm [name=unlisted]")?.checked;
   const hideSessions=!!document.querySelector("#eventForm [name=hide_sessions]")?.checked;
-  const shared={org_id,visibility,shared_org_ids,title:data.title.trim(),theme:data.theme||"",registration_deadline:iso(data.registration_deadline),location:data.location?.trim()||null,fee_mode:feeMode,fee_amount,fee_note,signup_mode:signupMode,waitlist_on:waitlistOn,cancel_needs_review:cancelNeedsReview,unlisted,hide_sessions:hideSessions,done_message:cleanDoneMessage(data.done_message),status:data.status,kind:data.kind==="course"?"course":"event"};
+  // 報到專區（第4區）：是否報到課程、自訂報到時段、開放對象（全體／指定標籤）
+  const checkinEnabled=!!document.querySelector("#eventForm [name=checkin_enabled]")?.checked;
+  const checkinOpensAt=iso(data.checkin_opens_at), checkinClosesAt=iso(data.checkin_closes_at);
+  if(checkinOpensAt&&checkinClosesAt&&new Date(checkinClosesAt)<=new Date(checkinOpensAt))return toast("報到結束時間要晚於報到開放時間");
+  const checkinAudienceMode=document.querySelector("#eventForm [name=checkin_audience]:checked")?.value;
+  const checkinTags=checkinAudienceMode==="tags"?[...document.querySelectorAll("#eventForm [name=checkin_tag]:checked")].map(x=>x.value):[];
+  const checkinAudience=checkinTags.length?checkinTags:null;
+  const shared={org_id,visibility,shared_org_ids,title:data.title.trim(),theme:data.theme||"",registration_deadline:iso(data.registration_deadline),location:data.location?.trim()||null,fee_mode:feeMode,fee_amount,fee_note,signup_mode:signupMode,waitlist_on:waitlistOn,cancel_needs_review:cancelNeedsReview,unlisted,hide_sessions:hideSessions,done_message:cleanDoneMessage(data.done_message),checkin_enabled:checkinEnabled,checkin_opens_at:checkinOpensAt,checkin_closes_at:checkinClosesAt,checkin_audience_tags:checkinAudience,status:data.status,kind:data.kind==="course"?"course":"event"};
   if(feeMode==="plans"&&!readPlansEditor().length) return toast("多種費用方案：請至少新增一個方案，或改回單一費用／免費");
   // 活動 DM 多圖（第1區C，最多 3 張）：保留沒被勾「移除」的舊圖，加上新上傳的，取前 3 張；第一張當主圖（image_url）。
   const prevImages=eventImages(before||{});
@@ -3015,6 +3085,7 @@ async function onClick(event){
   if(action==="back-to-event"){ event.preventDefault(); if(location.hash===btn.getAttribute("href")) return render(); location.hash=btn.getAttribute("href"); return; }
   if(action==="line-login-register"){ if(!lineReady()) return toast(LINE_NOT_READY); await liffReady; return lineLogin(); }
   if(action==="quick-join"){ btn.disabled=true; btn.textContent="報到中…"; return runScan({quickJoin:true}); }
+  if(action==="self-checkin") return doSelfCheckin(btn.dataset.id,btn);
 }
 
 // 現場報到的活動搜尋：點一下列出全部，打字即時篩選，方向鍵＋Enter 或滑鼠選擇
