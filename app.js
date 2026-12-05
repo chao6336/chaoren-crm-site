@@ -29,6 +29,9 @@ function lineSignedIn(){
   const token=window.liff.getDecodedIDToken();
   return Boolean(token&&token.exp*1000>Date.now()+60e3);
 }
+// 外部瀏覽器（Safari／Chrome）按「用 LINE 登入」會被導到 LINE 網頁登入頁要輸入 LINE 帳號密碼，學員常不知道而卡住。
+// 這個連結用 liff.line.me 開啟，手機上會跳進 LINE App 內（isInClient）自動登入，免輸入帳密。
+function liffOpenUrl(hash){ return live&&config.liffId ? `https://liff.line.me/${config.liffId}/${hash||"#me"}` : ""; }
 function readRegDraft(){
   try{ const d=JSON.parse(sessionStorage.getItem(REG_DRAFT_KEY)||"null"); return d&&Date.now()-d.at<30*60e3?d:null; }catch{ return null; }
 }
@@ -1952,7 +1955,7 @@ async function loadMe(){
   // 一般瀏覽器、還沒登入 LINE：先讓學員選登入方式（沒有 LINE 的海外學員用帳號密碼），不要直接跳去 LINE
   if(live&&!studentMode()&&lineReady()){
     let ready=false; try{ await liffReady; ready=window.liff.isInClient()||lineSignedIn(); }catch{}
-    if(!ready){ const area=$("#studentArea"); if(area) area.innerHTML=`<article class="card student-card" style="max-width:480px;margin:20px auto;text-align:center"><h1>我的活動</h1><p>請選擇登入方式</p><div class="actions" style="justify-content:center"><button data-action="line-login-me">用 LINE 登入</button><a class="button secondary" href="#signin">用帳號密碼登入</a></div><p class="muted" style="margin-top:12px">沒有 LINE 的學員（例如海外）第一次使用，請先<a href="#apply">申請帳號</a>。</p></article>`; return; }
+    if(!ready){ const area=$("#studentArea"); if(area) area.innerHTML=`<article class="card student-card" style="max-width:480px;margin:20px auto;text-align:center"><h1>我的活動</h1><p>請選擇登入方式</p><div class="actions" style="justify-content:center;flex-wrap:wrap">${config.liffId?`<a class="button" href="${liffOpenUrl("#me")}">從 LINE 開啟（自動登入）</a>`:""}<button class="secondary" data-action="line-login-me">用 LINE 登入</button><a class="button secondary" href="#signin">用帳號密碼登入</a></div><p class="muted" style="margin-top:12px">手機用 Safari／Chrome 建議點「從 LINE 開啟」最順，不用記 LINE 帳密。沒有 LINE 的學員（例如海外）第一次使用，請先<a href="#apply">申請帳號</a>。</p></article>`; return; }
   }
   const data=await memberApi("me"); if(data.pending)return;
   const area=$("#studentArea"); if(!area)return;
@@ -1999,7 +2002,7 @@ async function loadCheckinArea(){
   // 同 loadMe：一般瀏覽器還沒登入 LINE，先讓學員選登入方式
   if(live&&!studentMode()&&lineReady()){
     let ready=false; try{ await liffReady; ready=window.liff.isInClient()||lineSignedIn(); }catch{}
-    if(!ready){ const area=$("#studentArea"); if(area) area.innerHTML=`<article class="card student-card" style="max-width:480px;margin:20px auto;text-align:center"><h1>會員報到專區</h1><p>請選擇登入方式</p><div class="actions" style="justify-content:center"><button data-action="line-login-me">用 LINE 登入</button><a class="button secondary" href="#signin">用帳號密碼登入</a></div></article>`; return; }
+    if(!ready){ const area=$("#studentArea"); if(area) area.innerHTML=`<article class="card student-card" style="max-width:480px;margin:20px auto;text-align:center"><h1>會員報到專區</h1><p>請選擇登入方式</p><div class="actions" style="justify-content:center;flex-wrap:wrap">${config.liffId?`<a class="button" href="${liffOpenUrl("#checkinarea")}">從 LINE 開啟（自動登入）</a>`:""}<button class="secondary" data-action="line-login-me">用 LINE 登入</button><a class="button secondary" href="#signin">用帳號密碼登入</a></div><p class="muted" style="margin-top:8px">手機建議點「從 LINE 開啟」最順，不用記 LINE 帳密。</p></article>`; return; }
   }
   const data=await memberApi("checkin_list"); if(data.pending)return;
   const area=$("#studentArea"); if(!area)return;
