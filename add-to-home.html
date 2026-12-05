@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>把 SWII LIFE 加到手機主畫面｜圖解</title>
+<meta name="description" content="SWII LIFE 加桌面捷徑圖解：iPhone（Safari）與 Android（Chrome）一步一步教。">
+<style>
+:root{
+  --bg:#f5f7f5; --card:#ffffff; --ink:#20302a; --muted:#64756c;
+  --rule:rgba(0,0,0,.12); --accent:#00694a; --accent-soft:#e2efe9; --screen:#f2f4f2;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#11150f; --card:#1a201b; --ink:#e9efe9; --muted:#9db0a5;
+    --rule:rgba(255,255,255,.14); --accent:#63c89f; --accent-soft:#1f3a2f; --screen:#232a24;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11150f; --card:#1a201b; --ink:#e9efe9; --muted:#9db0a5;
+  --rule:rgba(255,255,255,.14); --accent:#63c89f; --accent-soft:#1f3a2f; --screen:#232a24;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#f5f7f5; --card:#ffffff; --ink:#20302a; --muted:#64756c;
+  --rule:rgba(0,0,0,.12); --accent:#00694a; --accent-soft:#e2efe9; --screen:#f2f4f2;
+  color-scheme:light;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  line-height:1.7; -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:1000px; margin:0 auto; padding:28px 16px 8px;}
+header.top{text-align:center; margin:8px 0 22px;}
+header.top h1{font-size:1.6rem; margin:0 0 8px; letter-spacing:.01em;}
+header.top p{margin:0 auto; max-width:40em; color:var(--muted); font-size:1rem;}
+.lead-ok{
+  display:inline-flex; align-items:center; gap:8px; margin-top:14px;
+  background:var(--accent-soft); color:var(--accent); font-weight:700;
+  border:1px solid var(--accent); border-radius:999px; padding:6px 14px; font-size:.9rem;
+}
+.device{
+  background:var(--card); border:1px solid var(--rule); border-radius:16px;
+  padding:18px 16px 20px; margin:18px 0; box-shadow:0 1px 3px rgba(0,0,0,.06);
+}
+.device > h2{
+  display:flex; align-items:center; gap:10px; margin:2px 0 4px; font-size:1.2rem;
+}
+.device > h2 .tag{
+  font-size:.72rem; font-weight:700; color:var(--accent);
+  border:1px solid var(--accent); border-radius:999px; padding:2px 10px;
+}
+.device > .hint{margin:0 0 14px; color:var(--muted); font-size:.9rem;}
+.steps{
+  display:grid; grid-template-columns:repeat(4,1fr); gap:14px;
+}
+@media(max-width:860px){ .steps{grid-template-columns:repeat(2,1fr);} }
+@media(max-width:430px){ .steps{grid-template-columns:1fr;} }
+.step{
+  background:var(--screen); border:1px solid var(--rule); border-radius:13px;
+  padding:12px 12px 14px; display:flex; flex-direction:column; align-items:center; text-align:center;
+}
+.step .no{
+  align-self:flex-start; width:26px; height:26px; border-radius:50%;
+  background:var(--accent); color:#fff; font-weight:700; font-size:.9rem;
+  display:flex; align-items:center; justify-content:center; margin-bottom:6px;
+}
+.step svg{width:100%; height:auto; max-width:180px; display:block; margin:0 auto 10px;}
+.step .cap{margin:0; font-size:.92rem; line-height:1.55;}
+.step .cap b{color:var(--ink);}
+.step .cap .k{color:var(--accent); font-weight:700;}
+.done-row{
+  display:flex; align-items:center; gap:16px; flex-wrap:wrap; justify-content:center;
+  background:var(--accent-soft); border:1px solid var(--accent); border-radius:13px;
+  padding:14px 16px; margin-top:16px;
+}
+.done-row svg{width:84px; height:auto; flex:0 0 auto;}
+.done-row p{margin:0; font-size:.95rem; color:var(--ink);}
+.note{
+  background:var(--card); border:1px solid var(--rule); border-radius:13px;
+  padding:14px 16px; margin:18px 0; font-size:.92rem; color:var(--muted);
+}
+.note b{color:var(--ink);}
+.report-credit{
+  margin-top:40px; padding-top:22px; border-top:1px solid var(--rule);
+  font-size:.8rem; line-height:1.9; color:var(--muted); text-align:center;
+}
+.report-credit a{color:inherit; text-decoration:underline; text-underline-offset:3px;}
+.report-credit .brandline{display:block; font-weight:700; color:var(--ink);
+  letter-spacing:.02em; margin-bottom:8px; text-decoration:none; font-size:.92rem;}
+.report-credit .tagline-row{display:block; margin-bottom:8px;}
+.report-credit .tagline{font-style:normal; color:var(--ink); font-weight:500;}
+.report-credit .sep{opacity:.5; margin:0 .15em;}
+.report-credit .links{display:flex; flex-wrap:wrap; justify-content:center; gap:6px 18px; margin-top:2px;}
+@media(max-width:520px){ .report-credit .sep{display:none;} .report-credit .tagline{display:block; margin-bottom:4px;} }
+/* 主題切換鍵 */
+.theme-toggle{position:fixed; top:16px; right:16px; z-index:100; width:40px; height:40px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; background:var(--card); border:1px solid var(--rule);
+  color:var(--ink); cursor:pointer; padding:0; box-shadow:0 1px 3px rgba(0,0,0,.12);}
+.theme-toggle:hover{border-color:var(--accent); color:var(--accent);}
+.theme-toggle svg{width:18px; height:18px;}
+.theme-toggle .icon-sun,.theme-toggle .icon-moon{display:none;}
+:root:not([data-theme]) .theme-toggle .icon-moon{display:block;}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme]) .theme-toggle .icon-moon{display:none;}
+  :root:not([data-theme]) .theme-toggle .icon-sun{display:block;}
+}
+:root[data-theme="dark"] .theme-toggle .icon-sun{display:block;}
+:root[data-theme="dark"] .theme-toggle .icon-moon{display:none;}
+:root[data-theme="light"] .theme-toggle .icon-moon{display:block;}
+:root[data-theme="light"] .theme-toggle .icon-sun{display:none;}
+@media print{.theme-toggle{display:none;} body{background:#fff;}}
+</style>
+</head>
+<body>
+<button id="theme-toggle" class="theme-toggle" type="button" aria-label="切換深色／淺色模式" title="切換深色／淺色模式">
+  <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>
+  <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+</button>
+
+<div class="wrap">
+<header class="top">
+  <h1>把「SWII LIFE」加到手機主畫面</h1>
+  <p>加好之後，下次要找活動、看報名、報到，直接點手機上的圖示就打得開，不用再記網址或翻 LINE。</p>
+  <div class="lead-ok">✓ 一次設定，之後一點就開</div>
+</header>
+
+<!-- iPhone -->
+<section class="device">
+  <h2>iPhone <span class="tag">用 Safari</span></h2>
+  <p class="hint">請先確認是用內建的 Safari 瀏覽器打開（不是在 LINE 裡）。網址列在畫面最下面。</p>
+  <div class="steps">
+
+    <div class="step">
+      <div class="no">1</div>
+      <svg viewBox="0 0 200 360" role="img" aria-label="用 Safari 打開 crm.sw-ii.com">
+        <rect x="12" y="6" width="176" height="348" rx="26" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+        <rect x="76" y="14" width="48" height="7" rx="3.5" fill="var(--rule)"/>
+        <rect x="26" y="34" width="148" height="250" rx="8" fill="var(--screen)"/>
+        <text x="100" y="150" text-anchor="middle" font-size="15" font-weight="700" fill="var(--muted)">網頁內容</text>
+        <rect x="26" y="300" width="148" height="30" rx="15" fill="none" stroke="var(--accent)" stroke-width="3.5"/>
+        <text x="100" y="320" text-anchor="middle" font-size="13" font-weight="700" fill="var(--accent)">crm.sw-ii.com</text>
+      </svg>
+      <p class="cap"><b>用 Safari 打開</b><br><span class="k">crm.sw-ii.com</span></p>
+    </div>
+
+    <div class="step">
+      <div class="no">2</div>
+      <svg viewBox="0 0 200 360" role="img" aria-label="點最下面一排的分享按鈕">
+        <rect x="12" y="6" width="176" height="348" rx="26" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+        <rect x="76" y="14" width="48" height="7" rx="3.5" fill="var(--rule)"/>
+        <rect x="26" y="34" width="148" height="236" rx="8" fill="var(--screen)"/>
+        <!-- 底部工具列 -->
+        <line x1="20" y1="286" x2="180" y2="286" stroke="var(--rule)" stroke-width="1.5"/>
+        <path d="M44 318 l-10 -10 M34 308 l10 -10 M34 308 h26" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- 分享鍵（強調） -->
+        <circle cx="100" cy="312" r="26" fill="none" stroke="var(--accent)" stroke-width="3.5"/>
+        <path d="M86 312 v12 a4 4 0 0 0 4 4 h20 a4 4 0 0 0 4 -4 v-12" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
+        <path d="M100 318 v-24 M92 302 l8 -8 l8 8" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="160" cy="312" r="9" fill="none" stroke="var(--muted)" stroke-width="2.5"/>
+      </svg>
+      <p class="cap">點最下面的<br><b class="k">分享</b>鈕（方框+向上箭頭）<br><span style="color:var(--muted);font-size:.84rem">有的要先點「⋯」再點分享</span></p>
+    </div>
+
+    <div class="step">
+      <div class="no">3</div>
+      <svg viewBox="0 0 200 360" role="img" aria-label="往下找並點加入主畫面">
+        <rect x="12" y="6" width="176" height="348" rx="26" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+        <rect x="26" y="40" width="148" height="300" rx="14" fill="var(--screen)"/>
+        <rect x="38" y="60" width="124" height="26" rx="6" fill="var(--card)" stroke="var(--rule)" stroke-width="1.5"/>
+        <text x="48" y="77" font-size="11" fill="var(--muted)">拷貝</text>
+        <rect x="38" y="94" width="124" height="26" rx="6" fill="var(--card)" stroke="var(--rule)" stroke-width="1.5"/>
+        <text x="48" y="111" font-size="11" fill="var(--muted)">加入書籤</text>
+        <!-- 加入主畫面（強調） -->
+        <rect x="34" y="128" width="132" height="34" rx="8" fill="none" stroke="var(--accent)" stroke-width="3.5"/>
+        <rect x="42" y="137" width="16" height="16" rx="4" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+        <path d="M50 141 v8 M46 145 h8" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>
+        <text x="66" y="150" font-size="12.5" font-weight="700" fill="var(--accent)">加入主畫面</text>
+        <rect x="38" y="172" width="124" height="26" rx="6" fill="var(--card)" stroke="var(--rule)" stroke-width="1.5"/>
+        <text x="48" y="189" font-size="11" fill="var(--muted)">加入描述文字</text>
+      </svg>
+      <p class="cap">往下滑，點<br><b class="k">加入主畫面</b></p>
+    </div>
+
+    <div class="step">
+      <div class="no">4</div>
+      <svg viewBox="0 0 200 360" role="img" aria-label="右上角點加入">
+        <rect x="12" y="6" width="176" height="348" rx="26" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+        <text x="30" y="56" font-size="12" fill="var(--muted)">取消</text>
+        <text x="100" y="56" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">加入主畫面</text>
+        <!-- 加入（強調） -->
+        <rect x="140" y="40" width="44" height="26" rx="8" fill="none" stroke="var(--accent)" stroke-width="3.5"/>
+        <text x="162" y="57" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--accent)">加入</text>
+        <line x1="20" y1="78" x2="180" y2="78" stroke="var(--rule)" stroke-width="1.5"/>
+        <rect x="34" y="100" width="40" height="40" rx="9" fill="var(--accent)"/>
+        <text x="54" y="118" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">SW</text>
+        <text x="54" y="130" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">II</text>
+        <rect x="84" y="104" width="94" height="14" rx="4" fill="var(--screen)"/>
+        <text x="90" y="115" font-size="10" fill="var(--muted)">SWII LIFE</text>
+        <rect x="84" y="124" width="94" height="12" rx="4" fill="var(--screen)"/>
+      </svg>
+      <p class="cap">右上角點<br><b class="k">加入</b><br><span style="color:var(--muted);font-size:.84rem">主畫面就出現圖示了</span></p>
+    </div>
+
+  </div>
+</section>
+
+<!-- Android -->
+<section class="device">
+  <h2>Android <span class="tag">用 Chrome</span></h2>
+  <p class="hint">請先確認是用 Chrome 瀏覽器打開（不是在 LINE 裡）。選單在右上角的「⋮」。</p>
+  <div class="steps">
+
+    <div class="step">
+      <div class="no">1</div>
+      <svg viewBox="0 0 200 360" role="img" aria-label="用 Chrome 打開 crm.sw-ii.com">
+        <rect x="12" y="6" width="176" height="348" rx="26" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+        <!-- 上方網址列 -->
+        <rect x="26" y="26" width="112" height="28" rx="14" fill="none" stroke="var(--accent)" stroke-width="3.5"/>
+        <text x="40" y="44" font-size="12" font-weight="700" fill="var(--accent)">crm.sw-ii.com</text>
+        <circle cx="160" cy="40" r="3" fill="var(--muted)"/><circle cx="160" cy="31" r="3" fill="var(--muted)"/><circle cx="160" cy="49" r="3" fill="var(--muted)"/>
+        <rect x="26" y="68" width="148" height="268" rx="8" fill="var(--screen)"/>
+        <text x="100" y="205" text-anchor="middle" font-size="15" font-weight="700" fill="var(--muted)">網頁內容</text>
+      </svg>
+      <p class="cap"><b>用 Chrome 打開</b><br><span class="k">crm.sw-ii.com</span></p>
+    </div>
+
+    <div class="step">
+      <div class="no">2</div>
+      <svg viewBox="0 0 200 360" role="img" aria-label="點右上角的三點選單">
+        <rect x="12" y="6" width="176" height="348" rx="26" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+        <rect x="26" y="26" width="112" height="28" rx="14" fill="var(--screen)"/>
+        <text x="40" y="44" font-size="11" fill="var(--muted)">crm.sw-ii.com</text>
+        <!-- 三點（強調） -->
+        <circle cx="160" cy="40" r="20" fill="none" stroke="var(--accent)" stroke-width="3.5"/>
+        <circle cx="160" cy="31" r="3.2" fill="var(--accent)"/><circle cx="160" cy="40" r="3.2" fill="var(--accent)"/><circle cx="160" cy="49" r="3.2" fill="var(--accent)"/>
+        <rect x="26" y="68" width="148" height="268" rx="8" fill="var(--screen)"/>
+        <text x="100" y="205" text-anchor="middle" font-size="15" font-weight="700" fill="var(--muted)">網頁內容</text>
+      </svg>
+      <p class="cap">點右上角<br><b class="k">⋮</b>（三個點）</p>
+    </div>
+
+    <div class="step">
+      <div class="no">3</div>
+      <svg viewBox="0 0 200 360" role="img" aria-label="選加到主畫面">
+        <rect x="12" y="6" width="176" height="348" rx="26" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+        <!-- 下拉選單 -->
+        <rect x="70" y="30" width="112" height="210" rx="10" fill="var(--screen)" stroke="var(--rule)" stroke-width="1.5"/>
+        <text x="84" y="58" font-size="11" fill="var(--muted)">新分頁</text>
+        <text x="84" y="86" font-size="11" fill="var(--muted)">書籤</text>
+        <text x="84" y="114" font-size="11" fill="var(--muted)">記錄</text>
+        <!-- 加到主畫面（強調） -->
+        <rect x="76" y="126" width="100" height="34" rx="8" fill="none" stroke="var(--accent)" stroke-width="3.5"/>
+        <text x="84" y="148" font-size="12" font-weight="700" fill="var(--accent)">加到主畫面</text>
+        <text x="84" y="182" font-size="11" fill="var(--muted)">設定</text>
+      </svg>
+      <p class="cap">點<br><b class="k">加到主畫面</b><br><span style="color:var(--muted);font-size:.84rem">也可能寫「安裝應用程式」</span></p>
+    </div>
+
+    <div class="step">
+      <div class="no">4</div>
+      <svg viewBox="0 0 200 360" role="img" aria-label="點新增或安裝">
+        <rect x="12" y="6" width="176" height="348" rx="26" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+        <rect x="26" y="34" width="148" height="236" rx="8" fill="var(--screen)" opacity="0.5"/>
+        <!-- 對話框 -->
+        <rect x="30" y="150" width="140" height="120" rx="12" fill="var(--card)" stroke="var(--rule)" stroke-width="1.5"/>
+        <rect x="46" y="168" width="34" height="34" rx="8" fill="var(--accent)"/>
+        <text x="63" y="182" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">SW</text>
+        <text x="63" y="193" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">II</text>
+        <text x="90" y="182" font-size="11" font-weight="700" fill="var(--ink)">SWII LIFE</text>
+        <text x="90" y="197" font-size="9" fill="var(--muted)">加到主畫面？</text>
+        <!-- 新增（強調） -->
+        <rect x="104" y="228" width="54" height="28" rx="8" fill="none" stroke="var(--accent)" stroke-width="3.5"/>
+        <text x="131" y="246" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">新增</text>
+        <text x="66" y="246" text-anchor="middle" font-size="11" fill="var(--muted)">取消</text>
+      </svg>
+      <p class="cap">點<br><b class="k">新增</b>（或安裝）<br><span style="color:var(--muted);font-size:.84rem">主畫面就出現圖示了</span></p>
+    </div>
+
+  </div>
+
+  <div class="done-row">
+    <svg viewBox="0 0 120 120" role="img" aria-label="完成後主畫面上的 SWII LIFE 圖示">
+      <rect x="6" y="6" width="108" height="108" rx="22" fill="var(--screen)" stroke="var(--rule)" stroke-width="2"/>
+      <rect x="34" y="26" width="52" height="52" rx="13" fill="var(--accent)"/>
+      <text x="60" y="49" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">SW</text>
+      <text x="60" y="67" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">II</text>
+      <text x="60" y="98" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">SWII LIFE</text>
+    </svg>
+    <p><b>完成！</b>手機主畫面會多一個「SWII LIFE」圖示。<br>以後點它就直接進入，跟一般 App 一樣。</p>
+  </div>
+</section>
+
+<div class="note">
+  <b>找不到選項？</b>先確認 iPhone 用的是 <b>Safari</b>、Android 用的是 <b>Chrome</b>，而且開的是學員首頁 crm.sw-ii.com（不是停在 LINE 裡）。<br>
+  <b>登入時卡住？</b>第一次登入請優先用會員中心的「<b>從 LINE 開啟（自動登入）</b>」按鈕，或直接從 LINE 群組的連結點進來；沒有 LINE 的海外學員，改用「帳號密碼登入 → 申請帳號」。
+</div>
+
+<footer class="report-credit">
+  <a class="brandline" href="https://shifu.tw/course/trial/ai-agent-bootcamp">《超級 AI 個體》AI Agent 陪跑課</a>
+  <span class="tagline-row">
+    <em class="tagline">工作交給 AI，時間留給自己</em>
+    <span class="sep">｜</span>
+    <span>此一頁視覺化說明由<a href="https://raymondhouch.com/">雷蒙（侯智薰）</a>設計</span>
+  </span>
+  <span class="links">
+    <a href="https://ai.lifehacker.tw">學習資源站 ai.lifehacker.tw</a>
+    <a href="https://works.lifehacker.tw">學員作品集 works.lifehacker.tw</a>
+  </span>
+</footer>
+</div>
+
+<script>
+(function(){
+  var root=document.documentElement, KEY='report-page-theme', saved=null;
+  try{ saved=localStorage.getItem(KEY); }catch(e){}
+  if(saved==='light'||saved==='dark'){ root.dataset.theme=saved; root.style.colorScheme=saved; }
+  var btn=document.getElementById('theme-toggle');
+  if(btn) btn.addEventListener('click',function(){
+    var cur=root.dataset.theme||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    var next=cur==='dark'?'light':'dark';
+    root.dataset.theme=next; root.style.colorScheme=next;
+    try{ localStorage.setItem(KEY,next); }catch(e){}
+  });
+})();
+</script>
+</body>
+</html>
