@@ -155,3 +155,5 @@ body.auth-screen #app{height:100vh;height:100dvh;padding:0;overflow:auto}
 
 .share-box summary{cursor:pointer;font-weight:600;color:var(--green);padding:6px 0}
 .share-box{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
+/* 桌面版：左側選單固定在 topbar 下方，捲動右側內容（如會員資料長表）時選單不跟著捲走。手機版選單是底部固定列，不受此影響。 */
+@media(min-width:821px){.sidebar{position:sticky;top:68px;align-self:start;max-height:calc(100vh - 68px);overflow-y:auto}}
