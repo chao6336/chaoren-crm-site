@@ -305,7 +305,19 @@ async function boot(){
   addEventListener("hashchange",render);
   document.addEventListener("click",onClick);
   document.addEventListener("submit",onSubmit);
+  initToTop();
   render();
+}
+
+// 右下角「回到最頂端」浮動按鈕：捲到下面才出現，點一下平順捲回頂端。長名單（會員資料等）用。
+function initToTop(){
+  if($("#toTop")) return;
+  const btn=document.createElement("button");
+  btn.id="toTop"; btn.type="button"; btn.className="to-top"; btn.title="回到最頂端"; btn.setAttribute("aria-label","回到最頂端"); btn.textContent="↑";
+  btn.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
+  const toggle=()=>btn.classList.toggle("show",(window.scrollY||document.documentElement.scrollTop||0)>300);
+  addEventListener("scroll",()=>window.requestAnimationFrame(toggle),{passive:true});
+  document.body.appendChild(btn); toggle();
 }
 
 // 邀請／重設密碼連結：Supabase 會把使用者帶回 ?flow=set-password，並在網址 # 後面附上登入憑證或錯誤。
@@ -511,7 +523,7 @@ function contacts(){
   const subtitle=isAdmin()?"總管理看得到全部會員；身分證只顯示遮罩，需要時另按「查看」。"
     :`三個單位共用同一份會員名冊${scope.length?`；你只看得到${escapeHtml(scopeText())}的會員`:""}。${fullPii()?"你有完整個資權限。":`${phoneOk()?"手機完整顯示；":"手機、"}Email、地址與身分證會遮罩，生日只顯示月日。`}`;
   const regionFilter=scope.length===1?"":`<select id="regionFilter" aria-label="依區域篩選"><option value="">全部區域</option>${(state.regions||[]).filter(r=>!scope.length||scope.includes(r.id)).map(r=>`<option value="${r.id}" ${r.id===filter?"selected":""}>${escapeHtml(r.name)}</option>`).join("")}${scope.length?"":`<option value="none" ${filter==="none"?"selected":""}>未分區</option>`}</select>`;
-  return `${pageHead("會員資料",subtitle,actions)}<div class="toolbar"><input class="search" id="contactSearch" placeholder="搜尋會員編號、姓名、LINE 名稱或標籤" aria-label="搜尋會員">${regionFilter}${sortMenu}</div><p class="muted">共 ${rows.length} 位</p><div class="table-wrap"><table><thead><tr><th>編號</th><th>會員</th><th>性別／年齡</th><th>區域</th><th>手機</th><th>標籤</th><th>LINE</th><th>接收訊息</th></tr></thead><tbody id="contactRows">${contactRows(rows)||`<tr><td colspan="8" class="empty">沒有符合的會員</td></tr>`}</tbody></table></div>`;
+  return `${pageHead("會員資料",subtitle,actions)}<div class="toolbar"><input class="search" id="contactSearch" placeholder="搜尋會員編號、姓名、LINE 名稱或標籤" aria-label="搜尋會員">${regionFilter}${sortMenu}</div><p class="muted">共 ${rows.length} 位</p><div class="table-wrap freeze-head"><table><thead><tr><th>編號</th><th>會員</th><th>性別／年齡</th><th>區域</th><th>手機</th><th>標籤</th><th>LINE</th><th>接收訊息</th></tr></thead><tbody id="contactRows">${contactRows(rows)||`<tr><td colspan="8" class="empty">沒有符合的會員</td></tr>`}</tbody></table></div>`;
 }
 // 從舊系統匯入的會員常有幾十個標籤：清單只顯示前 3 個，其餘在詳細頁展開。
 function tagPills(tags=[],limit=3){ const shown=tags.slice(0,limit).map(t=>`<span class="pill">${escapeHtml(t)}</span>`).join(" "); return tags.length>limit?`${shown} <span class="pill off">＋${tags.length-limit}</span>`:shown; }
