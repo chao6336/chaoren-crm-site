@@ -1096,7 +1096,27 @@ export function weeklyReport({ contacts = [], registrations = [], events = [], c
 // 頁面由 tools/build-share-pages.mjs 依 public_events 產生（發布站的 GitHub Actions 定時執行）。
 const EVENT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isEventId = id => EVENT_ID_RE.test(String(id || ""));
-export const shareUrl = (siteUrl, eventId) => `${String(siteUrl || "").replace(/\/+$/, "")}/e/${eventId}/`;
+
+// 自訂網址代稱（share_slug）：小寫英文＋數字＋減號，2–50 字，不可用減號開頭／結尾或連續減號。
+// 分享頁除了 /e/<活動 id>/ 以外，再多產一個好記的 /e/<代稱>/，兩個都指到同一場活動。
+export const SHARE_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+// 保留字：e＝分享頁根、assets／tools＝靜態資源、admin＝後台，其餘是常見會踩到的路徑。
+export const RESERVED_SLUGS = ["e", "admin", "assets", "tools", "api", "supabase", "static", "app", "index", "favicon"];
+export const normalizeSlug = value => String(value || "").trim().toLowerCase();
+export const isShareSlug = value => { const s = normalizeSlug(value); return s.length >= 2 && s.length <= 50 && SHARE_SLUG_RE.test(s) && !isEventId(s); };
+// 回傳錯誤訊息；空字串＝沒問題（含「留空」＝沿用預設連結）。taken＝其他活動已用的代稱。
+export function shareSlugError(value, { taken = [] } = {}) {
+  const s = normalizeSlug(value);
+  if (!s) return "";
+  if (s.length < 2 || s.length > 50) return "代稱請用 2–50 個字";
+  if (!SHARE_SLUG_RE.test(s)) return "只能用小寫英文、數字和減號（不能用減號開頭或結尾）";
+  if (isEventId(s)) return "不能用這種格式當代稱";
+  if (RESERVED_SLUGS.includes(s)) return "這個字是系統保留字，請換一個";
+  if (taken.map(normalizeSlug).includes(s)) return "這個代稱已經有其他活動在用，請換一個";
+  return "";
+}
+// slug 有效就用 slug，否則退回活動 id（舊的長連結永遠有效）。
+export const shareUrl = (siteUrl, eventId, slug) => `${String(siteUrl || "").replace(/\/+$/, "")}/e/${isShareSlug(slug) ? normalizeSlug(slug) : eventId}/`;
 
 const htmlText = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 const oneLine = (value, max) => { const s = String(value || "").replace(/\s+/g, " ").trim(); return s.length > max ? `${s.slice(0, max - 1)}…` : s; };
@@ -1133,7 +1153,7 @@ export function sharePageHtml(event, sessions = [event], { siteUrl = "", imageBa
   if (!isEventId(event?.id)) throw new Error(`不是有效的活動 id：${event?.id}`);
   const site = String(siteUrl).replace(/\/+$/, "");
   const card = shareCard(event, sessions, { siteUrl: site, imageBase });
-  const url = shareUrl(site, event.id);
+  const url = shareUrl(site, event.id, event.share_slug);
   const target = `${site}/#register?event=${event.id}`;
   const e = htmlText;
   return `<!doctype html>

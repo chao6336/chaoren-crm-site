@@ -1,4 +1,4 @@
-import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword } from "./lib.js?v=20261205-4";
+import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword } from "./lib.js?v=20261206-11";
 
 const config = window.CRM_CONFIG || {};
 const live = !config.demoMode && config.supabaseUrl && config.supabasePublishableKey;
@@ -198,7 +198,7 @@ const PUBLIC_ROUTES=["register",...STUDENT_ROUTES];
 // 對外分享的報名網址一律指向學員前台，工作人員在後台打開報名頁也一樣
 const publicUrl=(hash=location.hash)=>STUDENT_HOME+hash;
 // 「複製」給 LINE／FB 貼的連結：正式站用 /e/<活動 id>/ 分享頁（預覽卡片會顯示活動名稱、日期、DM）；展示版沒有分享頁，照舊用報名頁網址
-const shareLink=event=>live&&config.siteUrl&&isEventId(event?.id)?shareUrl(config.siteUrl,event.id):publicUrl();
+const shareLink=event=>live&&config.siteUrl&&isEventId(event?.id)?shareUrl(config.siteUrl,event.id,event.share_slug):publicUrl();
 function switchDemoUser(staffId){
   const s=state.staff.find(x=>x.id===staffId); if(!s)return;
   Object.assign(state,{as:s.id,role:s.role,region_id:s.region_id||null,permissions:s.permissions??null,display_name:s.display_name});
@@ -2425,6 +2425,7 @@ function eventForm(id,newKind){
   if(!canEvents(e))return toast("只有這個單位的管理者與活動管理者可以編輯活動");
   const v=key=>escapeHtml(e[key]??""), rows=id?seriesOf(state.events,e):[e], K=KIND_LABELS[kindOf(e)];
   const checkinTagIds=Array.isArray(e.checkin_audience_tags)?e.checkin_audience_tags.map(String):[]; // 報到專區開放對象（標籤 id）
+  const siteBase=(config.siteUrl||"https://crm.sw-ii.com").replace(/\/+$/,""); // 自訂連結預覽用的網站網址
   modal(`<h2>${id?"編輯":"建立"}${K}</h2><form id="eventForm"><input type="hidden" name="event_id" value="${id||""}"><input type="hidden" name="removed_sessions" value=""><div class="form-grid">
     <input type="hidden" name="kind" value="${kindOf(e)}"><!-- 類型由所在頁面（活動／課程）決定，不讓使用者改 -->
     <div class="field full"><label>名稱 *</label><input name="title" required maxlength="120" value="${v("title")}"></div>
@@ -2433,6 +2434,12 @@ function eventForm(id,newKind){
     <div class="field full"><label>場次</label><div id="sessionRows">${rows.map(sessionRow).join("")}</div><div class="actions"><button type="button" class="secondary" data-action="add-session">＋ 新增場次</button></div><small class="muted">只有一場就不用填場次名稱。兩場以上會共用一張報名 QR，學員報名時勾選要參加哪幾場；每場各自計算名額、各自報到。</small></div>
     <div class="field"><label>報名截止（選填，留空＝不設截止）</label><input name="registration_deadline" type="datetime-local" value="${toLocalInput(e.registration_deadline)}"></div>
     <div class="field"><label>地點（選填）</label><input name="location" value="${v("location")}"></div>
+    ${rows.length>1?"":`<div class="field full"><label>自訂報名連結代稱（選填）</label>
+      <input name="share_slug" maxlength="50" value="${v("share_slug")}" placeholder="2026-qingming" autocapitalize="off" autocomplete="off" spellcheck="false" data-base="${escapeHtml(siteBase)}">
+      <small class="muted">只能用小寫英文、數字、減號，例如 <code>2026-qingming</code>。留空＝用系統預設的長連結。原本的長連結永遠有效。</small>
+      <small class="muted" data-slug-preview>${e.share_slug?escapeHtml(`${siteBase}/e/${normalizeSlug(e.share_slug)}/`):""}</small>
+      <small data-slug-err style="color:#c0392b" hidden></small>
+    </div>`}
     ${feeModeBlock(e,rows)}
     ${signupModeBlock(e)}
     ${eventOrgFields(e)}
@@ -2670,6 +2677,12 @@ async function saveEvent(data){
     if(shared.registration_deadline&&r.starts_at&&new Date(shared.registration_deadline)>new Date(r.starts_at))return toast(`報名截止不能晚於${which||""}開始時間`);
     if(r.ends_at&&r.starts_at&&new Date(r.ends_at)<=new Date(r.starts_at))return toast(`${which}結束時間要晚於開始時間`);
   }
+  // 自訂報名連結代稱：只在單場活動用（多場次共用一張 QR，同 series 多列會撞唯一限制，一律清掉）
+  const slugRaw=rows.length<=1?normalizeSlug(data.share_slug):"";
+  const slugTaken=state.events.filter(e=>e.id!==data.event_id&&e.share_slug).map(e=>e.share_slug);
+  const slugErr=shareSlugError(slugRaw,{taken:slugTaken});
+  if(slugErr) return toast("自訂連結代稱："+slugErr);
+  shared.share_slug=slugRaw||null;
   // 兩場以上用同一個 series_id 綁成一個活動；剩一場就解除綁定，和一般活動一樣
   const current=state.events.find(e=>e.id===data.event_id);
   const series_id=rows.length>1?(seriesOf(state.events,current||{}).find(e=>e.series_id)?.series_id||crypto.randomUUID()):null;
@@ -3156,6 +3169,15 @@ document.addEventListener("input",event=>{
   if(event.target.name==="display_name"&&event.target.form?.id==="inviteForm") return fillInviteEmail(event.target);
   if(event.target.name==="email"&&event.target.form?.id==="inviteForm"){ event.target.dataset.auto=""; return; }
   if(event.target.name==="member_query"){ const c=pickMember(event.target.value), el=$("#memberPicked"); if(el) el.textContent=c?`已選：${contactLabel(c.id)}`:"從下拉清單點選一位"; return; }
+  if(event.target.name==="share_slug"&&event.target.form?.id==="eventForm"){
+    const inp=event.target, raw=normalizeSlug(inp.value), f=inp.form;
+    const taken=state.events.filter(x=>x.id!==f.elements.event_id.value&&x.share_slug).map(x=>x.share_slug);
+    const err=shareSlugError(raw,{taken});
+    const errEl=f.querySelector("[data-slug-err]"), preEl=f.querySelector("[data-slug-preview]");
+    if(errEl){ errEl.textContent=err; errEl.hidden=!err; }
+    if(preEl) preEl.textContent=(!err&&raw)?`連結會是：${inp.dataset.base}/e/${raw}/`:"";
+    return;
+  }
   if(event.target.id==="contactSearch"||event.target.id==="checkinSearch"){
     const value=event.target.value.toLowerCase().trim();
     document.querySelectorAll("[data-search]").forEach(row=>row.hidden=!row.dataset.search.includes(value));
