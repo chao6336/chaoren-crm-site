@@ -1396,11 +1396,14 @@ function registerAction(event,sessions,formHtml){
   const cancelCtrl=m.cancelPending?`<span class="pill warn">取消申請處理中，待工作人員確認</span>`:`<button class="secondary" data-action="cancel-registration" data-event="${event.id}">取消報名</button>`;
   if(m.status==="pending") return `<h2>報名</h2><div class="notice">你的帳號還在等待工作人員開通，開通後就能報名。</div>`;
   if(m.status==="checking") return `<h2>報名</h2><div class="empty">正在用 LINE 確認你的會員身分…</div>`;
+  // 候補／審核制：額滿時仍可報名（送出後進候補或審核中）；截止／取消／已結束仍擋。
+  const regBlocked=eventState(event)!=="報名中"&&!(eventState(event)==="已額滿"&&(!!event.waitlist_on||event.signup_mode==="review"));
+  const wlNote=eventState(event)==="已額滿"&&event.waitlist_on&&event.signup_mode!=="review"?`<div class="notice">目前名額已滿，送出後會進入候補名單；有名額釋出時，工作人員會為你遞補並通知你。</div>`:"";
   if(useRegForm(event,sessions)&&m.status==="member"){
     const famNote=(m.family||[]).length?`<p class="muted">取消報名只會取消你自己；家人要取消請洽工作人員。</p>`:"";
     if(m.registered&&!m.editing) return `<h2>會員報名</h2><div class="notice">${registeredNotice(event,m.name)}</div>${regFormSummary(event,m)}${famNote}<div class="actions" style="margin-top:14px"><a class="button" href="#myevents">查看我的報名資料</a>${eventState(event)==="報名中"&&!m.cancelPending?`<button class="secondary" data-action="edit-reg-form">修改報名資料</button>`:""}${cancelCtrl}</div>`;
-    if(eventState(event)!=="報名中") return `<h2>報名</h2><div class="notice">目前${eventState(event)}，暫停接受報名。</div>`;
-    return `<h2>${m.registered?"修改報名資料":"會員報名"}</h2><p>${escapeHtml(m.name)}，你已經是會員，基本資料不用再填。</p><form id="regFormMember" data-event="${event.id}"><div class="form-grid">${m.registered?"":planPicker(event)}${regFormBlock(event,{contact:m.contact||{},answers:m.answers||{},familyNow:m.family||[]})}<button class="big field full" type="submit">${m.registered?"更新報名資料":"送出報名"}</button>${m.registered?`<button type="button" class="secondary field full" data-action="cancel-edit-reg-form">取消修改</button>`:""}</div></form>`;
+    if(regBlocked) return `<h2>報名</h2><div class="notice">目前${eventState(event)}，暫停接受報名。</div>`;
+    return `<h2>${m.registered?"修改報名資料":"會員報名"}</h2>${m.registered?"":wlNote}<p>${escapeHtml(m.name)}，你已經是會員，基本資料不用再填。</p><form id="regFormMember" data-event="${event.id}"><div class="form-grid">${m.registered?"":planPicker(event)}${regFormBlock(event,{contact:m.contact||{},answers:m.answers||{},familyNow:m.family||[]})}<button class="big field full" type="submit">${m.registered?"更新報名資料":"送出報名"}</button>${m.registered?`<button type="button" class="secondary field full" data-action="cancel-edit-reg-form">取消修改</button>`:""}</div></form>`;
   }
   if(sessions.length>1&&m.status==="member"){
     const mine=m.regIds||new Set(), regd=sessions.filter(s=>mine.has(s.id)), canPick=sessions.some(s=>!mine.has(s.id)&&eventState(s)==="報名中");
@@ -1408,9 +1411,9 @@ function registerAction(event,sessions,formHtml){
   }
   if(sessions.length>1) return `<h2>LINE 登入＋簡短報名</h2>${live&&m.loggedOut?`<div class="notice">已經是會員？<button type="button" class="secondary small" data-action="line-login-register">用 LINE 登入一鍵報名</button> 或 <a href="#signin">帳號密碼登入</a></div>`:""}${formHtml}`;
   if(m.status==="member"&&m.registered) return `<h2>會員報名</h2><div class="notice">${registeredNotice(event,m.name)}</div><div class="actions" style="margin-top:14px"><a class="button" href="#myevents">查看我的報名資料</a>${cancelCtrl}</div>`;
-  if(eventState(event)!=="報名中") return `<h2>報名</h2><div class="notice">目前${eventState(event)}，暫停接受報名。</div>`;
-  if(m.status==="member"&&feeModeOf(event)==="plans") return `<h2>會員報名</h2><p>${escapeHtml(m.name)}，你已經是會員，選擇費用方案後送出。</p><form id="planRegisterForm" data-event="${event.id}"><div class="form-grid">${planPicker(event)}<button class="big field full" type="submit">送出報名</button></div></form><p class="muted" style="margin-top:10px">報名後，${remindText()}。</p>`;
-  if(m.status==="member") return `<h2>會員報名</h2><p>${escapeHtml(m.name)}，你已經是會員，不用再填資料。</p><button class="big" style="width:100%" data-action="quick-register" data-event="${event.id}">一鍵報名</button><p class="muted" style="margin-top:10px">報名後，${remindText()}。</p>`;
+  if(regBlocked) return `<h2>報名</h2><div class="notice">目前${eventState(event)}，暫停接受報名。</div>`;
+  if(m.status==="member"&&feeModeOf(event)==="plans") return `<h2>會員報名</h2>${wlNote}<p>${escapeHtml(m.name)}，你已經是會員，選擇費用方案後送出。</p><form id="planRegisterForm" data-event="${event.id}"><div class="form-grid">${planPicker(event)}<button class="big field full" type="submit">送出報名</button></div></form><p class="muted" style="margin-top:10px">報名後，${remindText()}。</p>`;
+  if(m.status==="member") return `<h2>會員報名</h2>${wlNote}<p>${escapeHtml(m.name)}，你已經是會員，不用再填資料。</p><button class="big" style="width:100%" data-action="quick-register" data-event="${event.id}">一鍵報名</button><p class="muted" style="margin-top:10px">報名後，${remindText()}。</p>`;
   return `<h2>LINE 登入＋簡短報名</h2>${live&&m.loggedOut?`<div class="notice">已經是會員？<button type="button" class="secondary small" data-action="line-login-register">用 LINE 登入一鍵報名</button> 或 <a href="#signin">帳號密碼登入</a></div>`:""}${formHtml}`;
 }
 async function checkRegisterMember(eventId){
