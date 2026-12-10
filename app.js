@@ -218,8 +218,9 @@ function fmtDate(value){ if(!value) return ""; return new Intl.DateTimeFormat("z
 // 活動時間顯示：沒填開始時間就顯示「時間未定」（四欄選填）
 const eventWhen=e=>e?.starts_at?fmtDate(e.starts_at):"時間未定";
 function modal(html){ $("#modalBody").innerHTML=html; $("#modalBody").scrollTop=0; $("#modal").showModal(); }
-// 點視窗外的暗色區域也能關閉（點擊目標是 dialog 本身時，代表點在 backdrop 上）
-document.getElementById("modal").addEventListener("click",event=>{ if(event.target.id==="modal") closeModal(); });
+// 點視窗外的暗色區域也能關閉（點擊目標是 dialog 本身時，代表點在 backdrop 上）。
+// 但編輯／填寫類（視窗內有輸入框、下拉或表單）不因誤觸外圍而關，避免把填到一半的內容清掉；要關請按 ✕ 或「取消」。
+document.getElementById("modal").addEventListener("click",event=>{ if(event.target.id==="modal"&&!$("#modalBody").querySelector("input,textarea,select,form")) closeModal(); });
 function closeModal(){ $("#modal").close(); }
 function route(){ return (location.hash.slice(1).split("?")[0] || (IS_ADMIN?"dashboard":"register")); }
 function query(){ return new URLSearchParams(location.hash.split("?")[1] || ""); }
