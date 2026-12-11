@@ -7,9 +7,13 @@
   <title>SW-II 活動報名</title>
   <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#eef3ec;color:#16231e;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;text-align:center;padding:24px}a{color:#00694a;font-weight:700}</style>
   <script>
-    // 新活動的分享頁 /e/<活動 id>/ 還沒產生（每 10 分鐘左右更新一次）時，先直接帶到報名頁，連結不會壞。
-    (function(){ var m=location.pathname.match(/^\/e\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i);
-      if(m) location.replace("/#register?event="+m[1].toLowerCase()); })();
+    // 新活動的分享頁 /e/<活動 id>/ 或 /e/<自訂代稱>/ 還沒產生（每 10 分鐘左右更新一次）時，先直接帶到報名頁，連結不會壞。
+    // 代稱由報名頁（app.js）再對應回活動 id，和正式分享頁的轉址一致。
+    (function(){ var m=location.pathname.match(/^\/e\/([^\/]+)\/?$/); if(!m) return;
+      var k=decodeURIComponent(m[1]).toLowerCase();
+      var isId=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(k);
+      var isSlug=k.length>=2&&k.length<=50&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(k);
+      if(isId||isSlug) location.replace("/#register?event="+encodeURIComponent(k)); })();
   </script>
 </head>
 <body>

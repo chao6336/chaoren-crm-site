@@ -1117,6 +1117,15 @@ export function shareSlugError(value, { taken = [] } = {}) {
 }
 // slug 有效就用 slug，否則退回活動 id（舊的長連結永遠有效）。
 export const shareUrl = (siteUrl, eventId, slug) => `${String(siteUrl || "").replace(/\/+$/, "")}/e/${isShareSlug(slug) ? normalizeSlug(slug) : eventId}/`;
+// 網址上的 event 參數可能是活動 id，也可能是自訂代稱（share_slug）；對應到活動物件，找不到回 null。
+// 報名頁與 404.html 備援都靠它把「/e/<代稱>/」的代稱換回活動 id。
+export const findEventByKey = (events, key) => {
+  const list = Array.isArray(events) ? events : [];
+  if (!key) return null;
+  return list.find(e => e && e.id === key)
+    || list.find(e => e && e.share_slug && normalizeSlug(e.share_slug) === normalizeSlug(key))
+    || null;
+};
 
 const htmlText = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 const oneLine = (value, max) => { const s = String(value || "").replace(/\s+/g, " ").trim(); return s.length > max ? `${s.slice(0, max - 1)}…` : s; };
