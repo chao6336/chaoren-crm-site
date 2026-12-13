@@ -1977,11 +1977,30 @@ async function saveProfile(form,data){
   closeModal(); toast("資料已更新"); loadMe();
 }
 
+// ───── 登入選擇卡片（卡片式美編，LINE／手機／LINE 官方三種登入）─────
+const ICON_LOGIN_USER=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>`;
+const ICON_LOGIN_LINE=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.2 7.6L3 21l1.9-5.8A8.5 8.5 0 1 1 21 11.5z"/></svg>`;
+const ICON_LOGIN_PHONE=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/></svg>`;
+function loginChoiceCard(sub,hash){
+  const openUrl=config.liffId?liffOpenUrl(hash):"";
+  return `<article class="card login-card">
+    <div class="login-avatar" aria-hidden="true">${ICON_LOGIN_USER}</div>
+    <p class="login-brand">晁人文鼎協會</p>
+    <h1>會員登入</h1>
+    <p class="login-sub">${sub}</p>
+    <div class="login-methods">
+      <button class="login-btn line" data-action="line-login-me">${ICON_LOGIN_LINE}使用 LINE 登入</button>
+      <a class="login-btn ghost" href="#signin?as=phone">${ICON_LOGIN_PHONE}使用手機號碼登入</a>
+      ${openUrl?`<a class="login-btn primary" href="${openUrl}">${ICON_LOGIN_LINE}使用 LINE 官方 直接開啟</a>`:""}
+    </div>
+    <p class="login-foot">第一次使用，請先<a href="#apply">申請帳號</a>。</p>
+  </article>`;
+}
 async function loadMe(){
   // 一般瀏覽器、還沒登入 LINE：先讓學員選登入方式（沒有 LINE 的海外學員用帳號密碼），不要直接跳去 LINE
   if(live&&!studentMode()&&lineReady()){
     let ready=false; try{ await liffReady; ready=window.liff.isInClient()||lineSignedIn(); }catch{}
-    if(!ready){ const area=$("#studentArea"); if(area) area.innerHTML=`<article class="card student-card" style="max-width:480px;margin:20px auto;text-align:center"><h1>我的活動</h1><p>請選擇登入方式</p><div class="actions" style="justify-content:center;flex-wrap:wrap">${config.liffId?`<a class="button" href="${liffOpenUrl("#me")}">從 LINE 開啟（最方便）</a>`:""}<a class="button secondary" href="#signin?as=phone">用手機號碼登入</a><button class="secondary small" data-action="line-login-me">用 LINE 登入</button></div><p class="muted" style="margin-top:12px">用 LINE 或手機號碼都可以登入，進到的是同一個會員帳號。手機用 Safari／Chrome 若點 LINE 登入一直跳轉，請改用「從 LINE 開啟」或「用手機號碼登入」。沒有 LINE 的學員（例如海外）第一次使用，請先<a href="#apply">申請帳號</a>。</p></article>`; return; }
+    if(!ready){ const area=$("#studentArea"); if(area) area.innerHTML=loginChoiceCard("登入後可查看會員權益、活動與報名紀錄。","#me"); return; }
   }
   const data=await memberApi("me"); if(data.pending)return;
   const area=$("#studentArea"); if(!area)return;
@@ -2028,7 +2047,7 @@ async function loadCheckinArea(){
   // 同 loadMe：一般瀏覽器還沒登入 LINE，先讓學員選登入方式
   if(live&&!studentMode()&&lineReady()){
     let ready=false; try{ await liffReady; ready=window.liff.isInClient()||lineSignedIn(); }catch{}
-    if(!ready){ const area=$("#studentArea"); if(area) area.innerHTML=`<article class="card student-card" style="max-width:480px;margin:20px auto;text-align:center"><h1>會員報到專區</h1><p>請選擇登入方式</p><div class="actions" style="justify-content:center;flex-wrap:wrap">${config.liffId?`<a class="button" href="${liffOpenUrl("#checkinarea")}">從 LINE 開啟（最方便）</a>`:""}<a class="button secondary" href="#signin?as=phone">用手機號碼登入</a><button class="secondary small" data-action="line-login-me">用 LINE 登入</button></div><p class="muted" style="margin-top:8px">用 LINE 或手機號碼都可以登入，進到的是同一個會員帳號。手機若點 LINE 登入一直跳轉，請改用「從 LINE 開啟」或「用手機號碼登入」。</p></article>`; return; }
+    if(!ready){ const area=$("#studentArea"); if(area) area.innerHTML=loginChoiceCard("登入後即可自助完成活動報到。","#checkinarea"); return; }
   }
   const data=await memberApi("checkin_list"); if(data.pending)return;
   const area=$("#studentArea"); if(!area)return;
