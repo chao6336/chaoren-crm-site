@@ -2442,23 +2442,24 @@ async function removeAssignment(eventId,userId){
 // ───── 活動建立與編輯（總管理、活動幹部）─────
 const EVENT_STATUS_LABELS={draft:"草稿（不公開）",published:"公開報名",completed:"已結束",cancelled:"已取消"};
 function toLocalInput(value){ if(!value)return ""; const d=new Date(value); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16); }
-// MAAC 式標籤選擇器：可搜尋＋分類收合＋下拉多選。勾選框保留原本的 name，存檔邏輯不用改。
-function audienceTagPicker(name,selectedIds){
-  const tags=state.tags||[];
-  if(!tags.length) return `<small class="muted">目前沒有標籤，可到「標籤」頁建立</small>`;
-  const sel=new Set((selectedIds||[]).map(String));
+// MAAC 式標籤選擇器：可搜尋＋分類收合＋下拉多選。勾選框保留傳入的 name，呼叫端的讀取邏輯不用改。
+// items 省略時＝用 state.tags（value=標籤 id）；也可傳入自訂 [{value,label,category}]（例：分眾用標籤「名稱」當 value）。
+function audienceTagPicker(name,selectedValues,items){
+  items=items||(state.tags||[]).map(t=>({value:t.id,label:t.name,category:t.category}));
+  if(!items.length) return `<small class="muted">目前沒有標籤，可到「標籤」頁建立</small>`;
+  const sel=new Set((selectedValues||[]).map(String));
   const groups=new Map();
-  for(const t of tags){ const c=t.category||"未分類"; if(!groups.has(c)) groups.set(c,[]); groups.get(c).push(t); }
+  for(const it of items){ const c=it.category||"未分類"; if(!groups.has(c)) groups.set(c,[]); groups.get(c).push(it); }
   const cats=[...groups.keys()].sort((a,b)=> a==="未分類"?1 : b==="未分類"?-1 : a.localeCompare(b,"zh-Hant"));
-  const count=tags.filter(t=>sel.has(String(t.id))).length;
+  const count=items.filter(it=>sel.has(String(it.value))).length;
   return `<div class="tagpick" data-tagpick>
     <button type="button" class="tagpick-toggle" data-action="tagpick-toggle"><span class="tagpick-count" data-tagpick-count>${count?`已選 ${count} 個標籤`:"選擇標籤"}</span><span class="tagpick-caret">▾</span></button>
     <div class="tagpick-panel" data-tagpick-panel hidden>
       <input type="search" class="tagpick-search" data-tagpick-search placeholder="搜尋分類或標籤名稱" autocomplete="off">
       <div class="tagpick-empty" data-tagpick-empty hidden>找不到符合的標籤</div>
       <div class="tagpick-cats">${cats.map(c=>{
-        const items=groups.get(c), picked=items.filter(t=>sel.has(String(t.id))).length;
-        return `<details class="tagpick-cat" data-tagpick-cat${picked?" open":""}><summary><span class="tagpick-cat-name">${escapeHtml(c)}</span><span class="tagpick-cat-n">${picked?`${picked}/${items.length}`:items.length}</span></summary><div class="tagpick-items">${items.map(t=>`<label class="tagpick-item" data-tp="${escapeHtml((c+" "+t.name).toLowerCase())}"><input type="checkbox" name="${name}" value="${escapeHtml(t.id)}" ${sel.has(String(t.id))?"checked":""}><span>${escapeHtml(t.name)}</span></label>`).join("")}</div></details>`;
+        const list=groups.get(c), picked=list.filter(it=>sel.has(String(it.value))).length;
+        return `<details class="tagpick-cat" data-tagpick-cat${picked?" open":""}><summary><span class="tagpick-cat-name">${escapeHtml(c)}</span><span class="tagpick-cat-n">${picked?`${picked}/${list.length}`:list.length}</span></summary><div class="tagpick-items">${list.map(it=>`<label class="tagpick-item" data-tp="${escapeHtml((c+" "+it.label).toLowerCase())}"><input type="checkbox" name="${name}" value="${escapeHtml(it.value)}" ${sel.has(String(it.value))?"checked":""}><span>${escapeHtml(it.label)}</span></label>`).join("")}</div></details>`;
       }).join("")}</div>
     </div>
   </div>`;
@@ -3262,6 +3263,7 @@ document.addEventListener("input",event=>{
 });
 document.addEventListener("change",event=>{
   if(event.target.name==="checkin_tag"){ tagPickCount(event.target.closest("[data-tagpick]")); return; }
+  if(event.target.name==="pick_tag"){ tagPickCount(event.target.closest("[data-tagpick]")); return renderPickList(); }
   if(event.target.name==="mode"&&event.target.closest?.("#tagExportForm")) tagExportCount();
   if(event.target.closest?.(".reg-form")) refreshConditional(document);
   if(event.target.name==="account_type"){ const box=event.target.form.querySelector("[data-org-roles]"); if(box) box.hidden=event.target.value==="admin"; return; }
@@ -3273,7 +3275,7 @@ document.addEventListener("change",event=>{
   if(event.target.id==="eventImages"){ const box=$("#eventImagesPreview"); if(box){ const files=[...(event.target.files||[])].slice(0,8); box.innerHTML=files.map((f,i)=>`<div class="img-current"><img alt="預覽" src="${URL.createObjectURL(f)}"><label><input type="checkbox" name="new_must_read" value="${i}"> 設為必讀</label></div>`).join(""); } return; }
   if(event.target.id==="campaignImage"){ const f=event.target.files?.[0], img=$("#campaignImagePreview"); if(img){ img.hidden=!f; if(f) img.src=URL.createObjectURL(f); } return; }
   if(event.target.dataset.pick){ event.target.checked?campaignPick.add(event.target.dataset.pick):campaignPick.delete(event.target.dataset.pick); return updateAudienceCount(); }
-  if(event.target.id==="pickTag"||event.target.id==="pickRegion") return renderPickList();
+  if(event.target.id==="pickRegion") return renderPickList();
   if(event.target.id==="exportState") return filterExportList();
   if(event.target.id==="tagExpiry"||event.target.id==="tagCategory"){ tagView[event.target.id==="tagExpiry"?"expiry":"category"]=event.target.value; return filterTagRows(); }
   if(event.target.dataset.tagPick){ event.target.checked?tagPick.add(event.target.dataset.tagPick):tagPick.delete(event.target.dataset.tagPick); return updateTagBulk(); }
@@ -3553,11 +3555,13 @@ function campaignDraftForm(id){
   const audLabels={event:"某場活動的報名者",all:"全員",selected:"指定學員",broadcast:"官方帳號全部好友（群發）"};
   const evs=state.events.filter(e=>canDraftForEvent(who(),e));
   const tags=[...new Set(state.contacts.flatMap(c=>c.tags||[]))].sort((a,b)=>a.localeCompare(b,"zh-Hant"));
+  // 分眾標籤篩選用「標籤名稱」當值（聯絡人身上存的是名稱）；分類取自 state.tags，退回聯絡人推導的名稱清單。
+  const tagItems=(state.tags&&state.tags.length)?state.tags.map(t=>({value:t.name,label:t.name,category:t.category})):tags.map(n=>({value:n,label:n,category:null}));
   modal(`<h2>${c?"修改":"新增"} LINE 推播專案</h2><form id="campaignForm">${c?`<input type="hidden" name="campaign_id" value="${c.id}">`:""}<div class="field"><label>主旨</label><input name="name" required maxlength="80" autocomplete="off" value="${escapeHtml(c?.name||"")}"></div>
     <div class="field"><label>發送對象</label><div class="actions">${auds.map(a=>`<label><input type="radio" name="audience" value="${a}" ${aud===a?"checked":""}> ${audLabels[a]}</label>`).join("")}</div>${auds.length===1?`<small class="muted">你可以發給自己單位活動或課程的報名者。要發給全員或指定學員，請總管理開「進階對象」權限。</small>`:""}</div>
     <div class="field" data-audience="event" ${aud==="event"?"":"hidden"}><label>活動</label><select name="event_id">${evs.map(e=>`<option value="${e.id}" ${c?.event_id===e.id?"selected":""}>${escapeHtml(eventLabel(e))}・${fmtDate(e.starts_at)}</option>`).join("")}</select></div>
     <div data-audience="selected" ${aud==="selected"?"":"hidden"}>
-      <div class="form-grid"><div class="field"><label>標籤</label><select id="pickTag"><option value="">全部標籤</option>${tags.map(t=>`<option>${escapeHtml(t)}</option>`).join("")}</select></div>
+      <div class="form-grid"><div class="field full"><label>標籤（可多選，符合任一個就入選；不選＝全部）</label>${audienceTagPicker("pick_tag",[],tagItems)}</div>
         <div class="field"><label>區域</label><select id="pickRegion"><option value="">全部區域</option>${state.regions.map(r=>`<option value="${r.id}">${escapeHtml(r.name)}</option>`).join("")}<option value="none">尚未分區</option></select></div>
         <div class="field full"><label>搜尋姓名或會員編號</label><input id="pickSearch" autocomplete="off"></div></div>
       <div class="actions" style="margin:8px 0"><button type="button" class="secondary small" data-action="pick-all">勾選目前清單全部</button><button type="button" class="secondary small" data-action="pick-none">取消勾選目前清單</button></div>
@@ -3639,8 +3643,8 @@ function initCarousels(){
   });
 }
 function pickCandidates(){
-  const tag=$("#pickTag")?.value||"", region=$("#pickRegion")?.value||"", q=($("#pickSearch")?.value||"").trim().toLowerCase();
-  return state.contacts.filter(campaignEligible).filter(c=>(!tag||(c.tags||[]).includes(tag))&&(!region||(region==="none"?!c.region_id:c.region_id===region))&&(!q||`${c.name} ${c.member_no||""}`.toLowerCase().includes(q)));
+  const tagSel=[...document.querySelectorAll("#campaignForm [name=pick_tag]:checked")].map(x=>x.value), region=$("#pickRegion")?.value||"", q=($("#pickSearch")?.value||"").trim().toLowerCase();
+  return state.contacts.filter(campaignEligible).filter(c=>(!tagSel.length||tagSel.some(t=>(c.tags||[]).includes(t)))&&(!region||(region==="none"?!c.region_id:c.region_id===region))&&(!q||`${c.name} ${c.member_no||""}`.toLowerCase().includes(q)));
 }
 function renderPickList(){
   const box=$("#pickList"); if(!box) return;
