@@ -1,4 +1,4 @@
-import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword, findEventByKey } from "./lib.js?v=20261206-12";
+import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword, findEventByKey } from "./lib.js?v=20261206-14";
 
 const config = window.CRM_CONFIG || {};
 const live = !config.demoMode && config.supabaseUrl && config.supabasePublishableKey;
@@ -1688,11 +1688,12 @@ async function studentSignOut(){
   if(live){ setStudentMode(false); await supabase.auth.signOut(); } else { state.demoStudent=null; state.demoApplicant=null; persist(); }
 }
 function signin(){
-  return `<article class="card student-card" style="max-width:480px;margin:20px auto"><h1>帳號密碼登入</h1><p class="muted">給沒有 LINE 的學員。帳號是工作人員幫你開通時用的 Email 或手機。</p>
+  const phoneFirst = query().get("as")==="phone";  // 從「用手機號碼登入」進來時預設選手機，免學員自己切
+  return `<article class="card student-card" style="max-width:480px;margin:20px auto"><h1>${phoneFirst?"手機號碼登入":"帳號密碼登入"}</h1><p class="muted">用手機號碼（或 Email）加密碼登入。密碼由工作人員設定，預設是你的西元出生年月日 8 碼（例：1958 年 11 月 2 日 → 19581102）。</p>
     <form id="signinForm"><div class="form-grid">
-      <div class="field full"><label>帳號</label><div class="actions"><label><input type="radio" name="login_type" value="email" checked> Email</label><label><input type="radio" name="login_type" value="phone"> 手機</label></div></div>
-      <div class="field full" data-login="email"><label>Email</label><input name="email" type="email" autocomplete="username"></div>
-      <div class="full" data-login="phone" hidden>${phoneField("手機")}</div>
+      <div class="field full"><label>帳號</label><div class="actions"><label><input type="radio" name="login_type" value="email" ${phoneFirst?"":"checked"}> Email</label><label><input type="radio" name="login_type" value="phone" ${phoneFirst?"checked":""}> 手機</label></div></div>
+      <div class="field full" data-login="email" ${phoneFirst?"hidden":""}><label>Email</label><input name="email" type="email" autocomplete="username"></div>
+      <div class="full" data-login="phone" ${phoneFirst?"":"hidden"}>${phoneField("手機")}</div>
       <div class="field full"><label>密碼</label><input name="password" type="password" required autocomplete="current-password"></div>
       <button class="field full" type="submit">登入</button></div></form>
     <p style="margin-top:12px">第一次使用？<a href="#apply">申請帳號</a></p><p class="muted">忘記密碼？請洽工作人員重新產生連結。</p><p><a href="#me">改用 LINE 登入</a></p></article>`;
@@ -1980,7 +1981,7 @@ async function loadMe(){
   // 一般瀏覽器、還沒登入 LINE：先讓學員選登入方式（沒有 LINE 的海外學員用帳號密碼），不要直接跳去 LINE
   if(live&&!studentMode()&&lineReady()){
     let ready=false; try{ await liffReady; ready=window.liff.isInClient()||lineSignedIn(); }catch{}
-    if(!ready){ const area=$("#studentArea"); if(area) area.innerHTML=`<article class="card student-card" style="max-width:480px;margin:20px auto;text-align:center"><h1>我的活動</h1><p>請選擇登入方式</p><div class="actions" style="justify-content:center;flex-wrap:wrap">${config.liffId?`<a class="button" href="${liffOpenUrl("#me")}">從 LINE 開啟（自動登入）</a>`:""}<button class="secondary" data-action="line-login-me">用 LINE 登入</button><a class="button secondary" href="#signin">用帳號密碼登入</a></div><p class="muted" style="margin-top:12px">手機用 Safari／Chrome 建議點「從 LINE 開啟」最順，不用記 LINE 帳密。沒有 LINE 的學員（例如海外）第一次使用，請先<a href="#apply">申請帳號</a>。</p></article>`; return; }
+    if(!ready){ const area=$("#studentArea"); if(area) area.innerHTML=`<article class="card student-card" style="max-width:480px;margin:20px auto;text-align:center"><h1>我的活動</h1><p>請選擇登入方式</p><div class="actions" style="justify-content:center;flex-wrap:wrap">${config.liffId?`<a class="button" href="${liffOpenUrl("#me")}">從 LINE 開啟（最方便）</a>`:""}<a class="button secondary" href="#signin?as=phone">用手機號碼登入</a><button class="secondary small" data-action="line-login-me">用 LINE 登入</button></div><p class="muted" style="margin-top:12px">用 LINE 或手機號碼都可以登入，進到的是同一個會員帳號。手機用 Safari／Chrome 若點 LINE 登入一直跳轉，請改用「從 LINE 開啟」或「用手機號碼登入」。沒有 LINE 的學員（例如海外）第一次使用，請先<a href="#apply">申請帳號</a>。</p></article>`; return; }
   }
   const data=await memberApi("me"); if(data.pending)return;
   const area=$("#studentArea"); if(!area)return;
@@ -2027,7 +2028,7 @@ async function loadCheckinArea(){
   // 同 loadMe：一般瀏覽器還沒登入 LINE，先讓學員選登入方式
   if(live&&!studentMode()&&lineReady()){
     let ready=false; try{ await liffReady; ready=window.liff.isInClient()||lineSignedIn(); }catch{}
-    if(!ready){ const area=$("#studentArea"); if(area) area.innerHTML=`<article class="card student-card" style="max-width:480px;margin:20px auto;text-align:center"><h1>會員報到專區</h1><p>請選擇登入方式</p><div class="actions" style="justify-content:center;flex-wrap:wrap">${config.liffId?`<a class="button" href="${liffOpenUrl("#checkinarea")}">從 LINE 開啟（自動登入）</a>`:""}<button class="secondary" data-action="line-login-me">用 LINE 登入</button><a class="button secondary" href="#signin">用帳號密碼登入</a></div><p class="muted" style="margin-top:8px">手機建議點「從 LINE 開啟」最順，不用記 LINE 帳密。</p></article>`; return; }
+    if(!ready){ const area=$("#studentArea"); if(area) area.innerHTML=`<article class="card student-card" style="max-width:480px;margin:20px auto;text-align:center"><h1>會員報到專區</h1><p>請選擇登入方式</p><div class="actions" style="justify-content:center;flex-wrap:wrap">${config.liffId?`<a class="button" href="${liffOpenUrl("#checkinarea")}">從 LINE 開啟（最方便）</a>`:""}<a class="button secondary" href="#signin?as=phone">用手機號碼登入</a><button class="secondary small" data-action="line-login-me">用 LINE 登入</button></div><p class="muted" style="margin-top:8px">用 LINE 或手機號碼都可以登入，進到的是同一個會員帳號。手機若點 LINE 登入一直跳轉，請改用「從 LINE 開啟」或「用手機號碼登入」。</p></article>`; return; }
   }
   const data=await memberApi("checkin_list"); if(data.pending)return;
   const area=$("#studentArea"); if(!area)return;
@@ -2226,7 +2227,7 @@ async function studentLinkModal(id){
       <p class="muted">給年長、沒有 Email 的學員：用手機 <strong>${escapeHtml(showPhone(c.phone))}</strong> 登入，由你設一組密碼、當面告訴他，不用他自己開連結。</p>
       <form id="studentPwForm"><input type="hidden" name="contact_id" value="${id}"><input type="hidden" name="login_type" value="phone">
         <div class="field"><label>初始密碼</label><input name="password" minlength="6" maxlength="72" required value="${escapeHtml(defaultStudentPassword(c.phone,c.birth_date))}">
-        <p class="muted">預設帶生日（國內民國6碼、海外西元8碼），可自行修改；登入後學員可自行改密碼。</p></div>
+        <p class="muted">預設帶生日（西元8碼，例：19581102），可自行修改；登入後學員可自行改密碼。</p></div>
         <button type="submit">設定手機登入密碼</button></form>`:""}`);
 }
 // 批次建立手機登入：手機去重、分批（每批 50 支）呼叫後端，彙整結果。密碼由後端用生日算（國內民國6碼／海外西元8碼）。
@@ -2248,7 +2249,7 @@ async function runBulkPhoneLogins(){
   if(!isAdmin()) return;
   const phones=eligiblePhoneLogins();
   if(!phones.length) return toast("沒有符合條件的會員（需要有手機＋生日、且還沒有登入帳號）");
-  if(!confirm(`要幫 ${phones.length} 位會員建立手機登入嗎？\n預設密碼用生日（國內民國6碼、海外西元8碼），已有帳號或沒生日的會略過。`)) return;
+  if(!confirm(`要幫 ${phones.length} 位會員建立手機登入嗎？\n預設密碼一律用生日（西元8碼，例：19581102），已有帳號或沒生日的會略過。`)) return;
   const btn=$("[data-action='bulk-phone-login']"); if(btn){btn.disabled=true;btn.textContent="建立中…";}
   const res=await bulkCreatePhoneLogins(phones);
   if(res.error){ if(btn){btn.disabled=false;btn.textContent="批次建立手機登入";} return toast(res.error); }
