@@ -1,4 +1,4 @@
-import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword, findEventByKey } from "./lib.js?v=20261206-17";
+import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword, findEventByKey, mustReadUrls } from "./lib.js?v=20261206-18";
 
 const config = window.CRM_CONFIG || {};
 const live = !config.demoMode && config.supabaseUrl && config.supabasePublishableKey;
@@ -1362,7 +1362,7 @@ function register(){
     :`<h2>活動資訊</h2>${hostName(event)?`<div class="kpi-line"><span>主辦</span><strong>${escapeHtml(hostName(event))}</strong></div>`:""}<div class="kpi-line"><span>時間</span><strong>${eventWhen(event)}</strong></div>${event.location?`<div class="kpi-line"><span>地點</span><strong>${escapeHtml(event.location)}</strong></div>`:""}<div class="kpi-line"><span>費用</span><strong>${escapeHtml(feeDisplay(event))}</strong></div>`);
   const tracking=["utm_source","utm_medium","utm_campaign","utm_content"].map(k=>`<input type="hidden" name="${k}" value="${escapeHtml(q.get(k)||"")}">`).join("");
   const outdoorFields=outdoor?`<input type="hidden" name="campaign_type" value="outdoor"><input type="hidden" name="lead_city" value="${escapeHtml(leadCity)}"><input type="hidden" name="source_theme" value="${escapeHtml(sourceTheme)}"><div class="field full"><label>你是從哪裡認識我們？</label><select name="contact_mode"><option ${contactMode==="正式參加者"?"selected":""}>正式參加者</option><option ${contactMode==="現場圍觀者"?"selected":""}>現場圍觀者</option><option ${contactMode==="親友介紹"?"selected":""}>親友介紹</option></select></div><div class="field full"><h3>30 秒自我狀態了解</h3><p class="muted">這不是醫療診斷，只協助你了解最近的狀態。</p></div><div class="field full"><label>最近是否難入睡、睡不飽或醒來仍疲累？</label><select name="sleep_issue" required><option value="">請選擇</option><option>經常</option><option>偶爾</option><option>很少</option></select></div><div class="field full"><label>最近是否容易緊繃、煩躁或腦袋停不下來？</label><select name="stress_issue" required><option value="">請選擇</option><option>經常</option><option>偶爾</option><option>很少</option></select></div><label class="field full"><span><input type="checkbox" name="weekly_practice_interest"> 我願意每週留一小段時間練習放鬆。</span></label><label class="field full"><span><input type="checkbox" name="online_trial_interest" checked> 我想預約免費、限額的新手線上體驗課。</span></label>`:"";
-  return `${demoLinePicker()}${pageHead(escapeHtml(multi?event.title:eventLabel(event)),event.theme?`<span class="ev-desc">${escapeHtml(event.theme)}</span>`:"")}<section class="two-col"><article class="card">${info}<details class="share-box"><summary>分享這個活動</summary><p class="muted" style="margin-top:8px">分享報名 QR Code${multi?"（所有場次共用這一張）":""}</p><div id="qr" aria-label="活動報名 QR Code"></div><div class="link-box"><input id="linkText" readonly aria-label="報名網址" value="${escapeHtml(shareLink(event))}"><button type="button" class="secondary small" data-action="copy-link">複製</button></div></details></article><article class="card" id="regAction">${registerAction(event,sessions,`<form id="registrationForm">${multi?"":`<input type="hidden" name="event_id" value="${event.id}">`}${tracking}<div class="form-grid">${multi?sessionPicker(sessions):""}<div class="field"><label>姓名 *</label><input name="name" required maxlength="40"></div>${phoneField("手機","",{required:true,autocomplete:"tel"})}${genderField()}${cityField()}<div class="field full"><label>Email</label><input name="email" type="email"></div><div class="field full"><label>有興趣的主題</label><select name="interest"><option>閱讀</option><option>冥想</option><option>身心放鬆</option><option>節氣生活</option></select></div>${outdoorFields}${planPicker(event)}${useRegForm(event,sessions)?regFormBlock(event,{guest:true}):""}<label class="field full"><span><input type="checkbox" name="privacy" required> 我已閱讀並同意<a href="${STUDENT_HOME}privacy.html" target="_blank">個資告知</a>，資料僅用於活動與會員服務。</span></label><label class="field full"><span><input type="checkbox" name="marketing"> 我同意接收後續活動與課程訊息，可隨時撤回。</span></label><button class="field full" type="submit">使用 LINE 身分送出報名</button></div></form>`)}</article></section>`;
+  return `${demoLinePicker()}${pageHead(escapeHtml(multi?event.title:eventLabel(event)),event.theme?`<span class="ev-desc">${escapeHtml(event.theme)}</span>`:"")}<section class="two-col"><article class="card">${info}${mustReadConfirm(event)}<details class="share-box"><summary>分享這個活動</summary><p class="muted" style="margin-top:8px">分享報名 QR Code${multi?"（所有場次共用這一張）":""}</p><div id="qr" aria-label="活動報名 QR Code"></div><div class="link-box"><input id="linkText" readonly aria-label="報名網址" value="${escapeHtml(shareLink(event))}"><button type="button" class="secondary small" data-action="copy-link">複製</button></div></details></article><article class="card" id="regAction">${registerAction(event,sessions,`<form id="registrationForm">${multi?"":`<input type="hidden" name="event_id" value="${event.id}">`}${tracking}<div class="form-grid">${multi?sessionPicker(sessions):""}<div class="field"><label>姓名 *</label><input name="name" required maxlength="40"></div>${phoneField("手機","",{required:true,autocomplete:"tel"})}${genderField()}${cityField()}<div class="field full"><label>Email</label><input name="email" type="email"></div><div class="field full"><label>有興趣的主題</label><select name="interest"><option>閱讀</option><option>冥想</option><option>身心放鬆</option><option>節氣生活</option></select></div>${outdoorFields}${planPicker(event)}${useRegForm(event,sessions)?regFormBlock(event,{guest:true}):""}<label class="field full"><span><input type="checkbox" name="privacy" required> 我已閱讀並同意<a href="${STUDENT_HOME}privacy.html" target="_blank">個資告知</a>，資料僅用於活動與會員服務。</span></label><label class="field full"><span><input type="checkbox" name="marketing"> 我同意接收後續活動與課程訊息，可隨時撤回。</span></label><button class="field full" type="submit">使用 LINE 身分送出報名</button></div></form>`)}</article></section>`;
 }
 
 // 報名頁右側：先用 LINE 確認身分。會員一鍵報名（不用再填資料）、已報名顯示狀態與取消；不是會員才顯示報名表。
@@ -1438,7 +1438,7 @@ async function checkRegisterMember(eventId){
     cancelPending:(data.registrations||[]).some(r=>r.event_id===eventId&&!r.cancelled_at&&r.cancel_requested_at),
     answers:(data.registrations||[]).find(r=>r.event_id===eventId&&!r.cancelled_at)?.answers||{},family:(data.family||[]).filter(f=>f.event_id===eventId&&!f.cancelled_at)}:{eventId,status:"guest"};
   const draft=live&&readRegDraft();
-  if(draft?.data&&route()==="register"){ clearRegDraft(); $("#app").innerHTML="<div class='empty'>已用 LINE 登入，正在送出報名…</div>"; return submitRegistration(draft.data,draft.ids); }
+  if(draft?.data&&route()==="register"){ clearRegDraft(); $("#app").innerHTML="<div class='empty'>已用 LINE 登入，正在送出報名…</div>"; return submitRegistration(draft.data,draft.ids,true); }
   if(route()==="register") render();
 }
 // 報名或取消後重新抓名額，避免畫面上的人數停在舊的
@@ -1448,6 +1448,7 @@ async function refreshEventCounts(){
   const {data}=await supabase.from("public_events").select("*").order("starts_at"); if(data) state.events=data;
 }
 async function quickRegister(btn){
+  if(!requiredReadsOk()) return;
   const eventId=btn.dataset.event; btn.disabled=true; btn.textContent="報名中…";
   const data=await memberApi("register",{event_id:eventId}); if(data.pending)return;
   if(data.error){ btn.disabled=false; btn.textContent="一鍵報名"; return toast(data.error); }
@@ -1457,6 +1458,7 @@ async function quickRegister(btn){
 }
 // 會員選費用方案一鍵報名（單場 plans 模式）
 async function submitPlanRegister(formEl){
+  if(!requiredReadsOk()) return;
   const eventId=formEl.dataset.event, plan=formEl.querySelector("[name=fee_plan]:checked");
   if(!plan) return toast("請選擇費用方案");
   const btn=formEl.querySelector("button[type=submit]"); btn.disabled=true; btn.textContent="報名中…";
@@ -1468,6 +1470,7 @@ async function submitPlanRegister(formEl){
 }
 // 會員一次報名多個場次：逐場送出，某場額滿或截止不影響其他場
 async function quickRegisterMany(form,ids){
+  if(!requiredReadsOk()) return;
   if(!ids.length) return toast("請至少勾選一個場次");
   const ev=state.events.find(e=>e.id===ids[0]), plan=form.querySelector("[name=fee_plan]:checked");
   if(ev&&feeModeOf(ev)==="plans"&&!plan) return toast("請選擇費用方案");
@@ -1619,6 +1622,7 @@ function regEditConfirm(changes){
 // 已是會員：送出問卷（新報名，或已報名後修改答案／追加家人）
 async function submitRegFormMember(formEl,confirmed){
   const event=state.events.find(e=>e.id===formEl.dataset.event); if(!event) return;
+  if(!regMember?.registered&&!requiredReadsOk()) return;  // 第一次報名才要求必讀同意；修改已報名資料不重複擋
   const payload=readRegForm(formEl), c=regMember?.contact||{};
   const err=checkRegPayload(event,payload,{birth_date:Boolean(c.birth_date),national_id:Boolean(c.has_national_id)}); if(err) return toast(err);
   const plan=formEl.querySelector("[name=fee_plan]:checked");
@@ -2455,7 +2459,7 @@ function eventForm(id,newKind){
     <input type="hidden" name="kind" value="${kindOf(e)}"><!-- 類型由所在頁面（活動／課程）決定，不讓使用者改 -->
     <div class="field full"><label>名稱 *</label><input name="title" required maxlength="120" value="${v("title")}"></div>
     <div class="field full"><label>說明</label><textarea name="theme" maxlength="1000">${v("theme")}</textarea></div>
-    <div class="field full"><label>活動 DM 圖片（選填，最多 3 張，JPG／PNG／WebP；會公開顯示在報名頁最上方，請不要放含學員個資的圖片）</label>${eventImages(e).filter(safeDmUrl).map(u=>`<div class="img-current"><img src="${escapeHtml(u)}" alt="目前的圖片"><label><input type="checkbox" name="remove_image" value="${escapeHtml(u)}"> 移除這張</label></div>`).join("")}<input type="file" id="eventImages" accept="image/jpeg,image/png,image/webp" multiple><div id="eventImagesPreview" class="img-preview-row"></div><small class="muted">最多 3 張；超過的會略過。想換圖就勾「移除」舊圖再上傳新圖。第一張是主圖（分享時顯示）。</small></div>
+    <div class="field full"><label>活動 DM／須知圖片（選填，最多 8 張，JPG／PNG／WebP；會公開顯示在報名頁，請不要放含學員個資的圖片）</label>${eventImages(e).filter(safeDmUrl).map(u=>`<div class="img-current"><img src="${escapeHtml(u)}" alt="目前的圖片"><label><input type="checkbox" name="remove_image" value="${escapeHtml(u)}"> 移除這張</label><label><input type="checkbox" name="must_read_image" value="${escapeHtml(u)}" ${mustReadUrls(e).includes(u)?"checked":""}> 設為必讀（報名前要點開看過並同意）</label></div>`).join("")}<input type="file" id="eventImages" accept="image/jpeg,image/png,image/webp" multiple><div id="eventImagesPreview" class="img-preview-row"></div><small class="muted">最多 8 張；超過的會略過。第一張是主圖（分享時顯示）。勾「必讀」的圖，學員報名前要點開看過並勾同意才能完成報名。想換圖就勾「移除」舊圖再上傳。</small></div>
     <div class="field full"><label>場次</label><div id="sessionRows">${rows.map(sessionRow).join("")}</div><div class="actions"><button type="button" class="secondary" data-action="add-session">＋ 新增場次</button></div><small class="muted">只有一場就不用填場次名稱。兩場以上會共用一張報名 QR，學員報名時勾選要參加哪幾場；每場各自計算名額、各自報到。</small></div>
     <div class="field"><label>報名截止（選填，留空＝不設截止）</label><input name="registration_deadline" type="datetime-local" value="${toLocalInput(e.registration_deadline)}"></div>
     <div class="field"><label>地點（選填）</label><input name="location" value="${v("location")}"></div>
@@ -2680,13 +2684,20 @@ async function saveEvent(data){
   const checkinAudience=checkinTags.length?checkinTags:null;
   const shared={org_id,visibility,shared_org_ids,title:data.title.trim(),theme:data.theme||"",registration_deadline:iso(data.registration_deadline),location:data.location?.trim()||null,fee_mode:feeMode,fee_amount,fee_note,signup_mode:signupMode,waitlist_on:waitlistOn,cancel_needs_review:cancelNeedsReview,unlisted,hide_sessions:hideSessions,done_message:cleanDoneMessage(data.done_message),checkin_enabled:checkinEnabled,checkin_opens_at:checkinOpensAt,checkin_closes_at:checkinClosesAt,checkin_audience_tags:checkinAudience,status:data.status,kind:data.kind==="course"?"course":"event"};
   if(feeMode==="plans"&&!readPlansEditor().length) return toast("多種費用方案：請至少新增一個方案，或改回單一費用／免費");
-  // 活動 DM 多圖（第1區C，最多 3 張）：保留沒被勾「移除」的舊圖，加上新上傳的，取前 3 張；第一張當主圖（image_url）。
+  // 活動 DM／須知圖片（第1區C，最多 8 張）：保留沒被勾「移除」的舊圖，加上新上傳的，取前 8 張；第一張當主圖（image_url）。
   const prevImages=eventImages(before||{});
   const removedUrls=[...document.querySelectorAll("#eventForm [name=remove_image]:checked")].map(x=>x.value);
   let images=prevImages.filter(u=>!removedUrls.includes(u));
-  for(const f of [...($("#eventImages")?.files||[])]){ if(images.length>=3) break; const up=await uploadCampaignImage(f,"event-images"); if(up.error) return toast(up.error); images.push(up.url); }
-  images=images.slice(0,3);
+  const keepMustRead=[...document.querySelectorAll("#eventForm [name=must_read_image]:checked")].map(x=>x.value);
+  const newMustReadIdx=new Set([...document.querySelectorAll("#eventForm [name=new_must_read]:checked")].map(x=>Number(x.value)));
+  const newFiles=[...($("#eventImages")?.files||[])];
+  const newMustRead=[];
+  for(let i=0;i<newFiles.length;i++){ if(images.length>=8) break; const up=await uploadCampaignImage(newFiles[i],"event-images"); if(up.error) return toast(up.error); images.push(up.url); if(newMustReadIdx.has(i)) newMustRead.push(up.url); }
+  images=images.slice(0,8);
+  const mustRead=[...keepMustRead,...newMustRead].filter(u=>images.includes(u));
+  const prevMustRead=mustReadUrls(before||{});
   if(JSON.stringify(images)!==JSON.stringify(prevImages)){ shared.image_urls=images; shared.image_url=images[0]||null; }
+  if(JSON.stringify(mustRead)!==JSON.stringify(prevMustRead)){ shared.must_read_urls=mustRead; }
   if($("#questionRows")){
     const form=readFormEditor(), prev=cleanForm(before?.form||{});
     if(document.querySelectorAll("#questionRows .question-row").length>form.questions.length) return toast("有題目沒填題目文字，或單選／多選沒有選項；請補上或刪除那一題");
@@ -3117,6 +3128,7 @@ async function onClick(event){
   if(action==="show-qr") return showCheckinQr(btn.dataset.event);
   if(action==="renew-qr"){ if(!confirm("重新產生後，已經發出去的舊 QR Code 會立刻不能用。確定嗎？"))return; return showCheckinQr(btn.dataset.event,{renew:true}); }
   if(action==="zoom-dm"){ const src=btn.querySelector("img")?.getAttribute("src"); if(!safeDmUrl(src)) return; return modal(`<img class="dm-full" src="${escapeHtml(src)}" alt="活動 DM"><div class="actions" style="margin-top:12px"><button type="button" class="secondary" data-action="close-modal">關閉</button></div>`); }
+  if(action==="read-image"){ const u=btn.dataset.url; if(!safeDmUrl(u)) return; const i=btn.dataset.mr; document.querySelectorAll(`.must-read-chk[data-mr="${i}"]`).forEach(c=>{c.disabled=false;}); return modal(`<img class="dm-full" src="${escapeHtml(u)}" alt="活動須知"><div class="actions" style="margin-top:12px"><button type="button" class="secondary" data-action="close-modal">我已閱讀，關閉</button></div>`); }
   if(action==="download-qr") return download("報到QRCode.svg",$(".qr-big").innerHTML,"image/svg+xml");
   if(action==="edit-contact") return contactForm(btn.dataset.id);
   if(action==="reveal-nid") return revealNationalId(btn.dataset.id);
@@ -3217,7 +3229,7 @@ document.addEventListener("change",event=>{
   if(event.target.dataset?.q==="type"){ const box=event.target.closest(".question-row")?.querySelector("[data-q-options]"); if(box) box.hidden=!["single","multi"].includes(event.target.value); }
   if(event.target.closest?.("#questionRows")) refreshWhenRows();
   if(event.target.form?.id==="eventForm"&&["visibility","org_id"].includes(event.target.name)){ const f=event.target.form, box=f.querySelector("[data-shared-box]"); box.hidden=f.elements.visibility.value!=="selected"; box.querySelectorAll("[data-shared-org]").forEach(l=>{ l.hidden=l.dataset.sharedOrg===f.elements.org_id.value; if(l.hidden) l.querySelector("input").checked=false; }); return; }
-  if(event.target.id==="eventImages"){ const box=$("#eventImagesPreview"); if(box){ const files=[...(event.target.files||[])].slice(0,3); box.innerHTML=files.map(f=>`<img alt="預覽" src="${URL.createObjectURL(f)}">`).join(""); } return; }
+  if(event.target.id==="eventImages"){ const box=$("#eventImagesPreview"); if(box){ const files=[...(event.target.files||[])].slice(0,8); box.innerHTML=files.map((f,i)=>`<div class="img-current"><img alt="預覽" src="${URL.createObjectURL(f)}"><label><input type="checkbox" name="new_must_read" value="${i}"> 設為必讀</label></div>`).join(""); } return; }
   if(event.target.id==="campaignImage"){ const f=event.target.files?.[0], img=$("#campaignImagePreview"); if(img){ img.hidden=!f; if(f) img.src=URL.createObjectURL(f); } return; }
   if(event.target.dataset.pick){ event.target.checked?campaignPick.add(event.target.dataset.pick):campaignPick.delete(event.target.dataset.pick); return updateAudienceCount(); }
   if(event.target.id==="pickTag"||event.target.id==="pickRegion") return renderPickList();
@@ -3345,8 +3357,9 @@ function sessionIds(form){
   return boxes.length?boxes.filter(b=>b.checked).map(b=>b.value):[form.elements.event_id?.value].filter(Boolean);
 }
 
-async function submitRegistration(data,ids){
+async function submitRegistration(data,ids,skipReads=false){
   if(!ids.length) return toast("請至少勾選一個場次");
+  if(!skipReads&&!requiredReadsOk()) return;  // 必讀同意；LINE 登入回來重送草稿時跳過（送出前已確認過）
   if(!GENDERS.includes(data.gender))return toast("請選擇性別");
   // 多費用方案：plans 模式要先選方案；把 fee_plan 正規化成 fee_plan_id 一路帶下去
   const planEvent=state.events.find(e=>e.id===ids[0]);
@@ -3558,11 +3571,21 @@ function safeDmUrl(u){ return typeof u==="string"&&(/^https:\/\/[^\s"'<>]+$/.tes
 function dmBlock(event){
   const imgs=eventImages(event).filter(safeDmUrl);
   if(!imgs.length) return "";
-  const slide=(u,i)=>`<button type="button" class="event-dm" data-action="zoom-dm" aria-label="放大活動 DM 第 ${i+1} 張"><img src="${escapeHtml(u)}" alt="${escapeHtml(event.title||"")} 活動 DM ${i+1}"></button>`;
-  if(imgs.length===1) return slide(imgs[0],0);
-  // 多圖（第1區C）：左右滑的輪播，下方小圓點；點任一張可放大
-  const dots=imgs.map((_,i)=>`<button type="button" class="carousel-dot${i===0?" on":""}" data-carousel-dot="${i}" aria-label="第 ${i+1} 張"></button>`).join("");
-  return `<div class="event-carousel" data-carousel><div class="carousel-track">${imgs.map(slide).join("")}</div><div class="carousel-dots">${dots}</div></div>`;
+  // 一張張直排往下（第1區C 多圖，最多 8 張）；必讀圖加「必讀」標籤；點任一張可放大
+  const must=mustReadUrls(event);
+  return imgs.map((u,i)=>`<button type="button" class="event-dm" data-action="zoom-dm" aria-label="放大活動圖片 第 ${i+1} 張"><img src="${escapeHtml(u)}" alt="${escapeHtml(event.title||"")} 活動圖片 ${i+1}">${must.includes(u)?`<span class="dm-badge">必讀</span>`:""}</button>`).join("");
+}
+// 必讀確認區（放在報名頁左側資訊卡）：每張必讀圖要「開啟閱讀」後才能勾「我已閱讀並同意」；送出時 requiredReadsOk 統一把關
+function mustReadConfirm(event){
+  const urls=mustReadUrls(event).filter(safeDmUrl);
+  if(!urls.length) return "";
+  return `<div class="must-read" data-must-read><h3>活動須知（必讀）</h3><p class="muted" style="margin:4px 0 10px">以下內容請點開閱讀後勾選同意，才能完成報名。</p>${urls.map((u,i)=>`<div class="must-read-item"><button type="button" class="secondary small" data-action="read-image" data-mr="${i}" data-url="${escapeHtml(u)}">📄 開啟閱讀 第 ${i+1} 份</button><label class="choice"><input type="checkbox" class="must-read-chk" data-mr="${i}" disabled> 我已閱讀並同意 第 ${i+1} 份</label></div>`).join("")}</div>`;
+}
+// 報名送出前統一檢查：有必讀圖時，每一份都要已勾「我已閱讀並同意」才放行
+function requiredReadsOk(){
+  const chks=[...document.querySelectorAll(".must-read-chk")];
+  if(chks.some(c=>!c.checked)){ toast("請先點開並勾選所有「活動須知（必讀）」，才能完成報名"); return false; }
+  return true;
 }
 // 輪播：捲動時更新小圓點、點圓點捲到該張。每次 render 後呼叫（DOM 會重建，用 data-wired 防重複綁定）。
 function initCarousels(){

@@ -497,11 +497,16 @@ export function cleanDoneMessage(text, max = 500) {
 
 // 活動圖片陣列（第1區C 多圖）：優先用 image_urls，沒有就退回舊的單圖 image_url；最多 max 張。
 // 舊的單圖活動（只有 image_url）照樣顯示，不用改資料。
-export function eventImages(event, max = 3) {
+export function eventImages(event, max = 8) {
   const list = Array.isArray(event?.image_urls) ? event.image_urls : [];
   const urls = list.filter(u => typeof u === "string" && u.trim());
   const base = urls.length ? urls : (event?.image_url ? [event.image_url] : []);
   return base.slice(0, Math.max(0, max));
+}
+// 必讀圖片網址（必須閱讀的活動須知，是 image_urls 的子集）：學員報名前要點開看過並勾同意，才算報名完成。
+export function mustReadUrls(event) {
+  const list = Array.isArray(event?.must_read_urls) ? event.must_read_urls : [];
+  return list.filter(u => typeof u === "string" && u.trim());
 }
 
 // 費用模式：free／single／plans。舊活動沒有 fee_mode 欄位時當作 single（照 fee_note 判斷）。
