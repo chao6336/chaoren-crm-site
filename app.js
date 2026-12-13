@@ -2442,6 +2442,44 @@ async function removeAssignment(eventId,userId){
 // ───── 活動建立與編輯（總管理、活動幹部）─────
 const EVENT_STATUS_LABELS={draft:"草稿（不公開）",published:"公開報名",completed:"已結束",cancelled:"已取消"};
 function toLocalInput(value){ if(!value)return ""; const d=new Date(value); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16); }
+// MAAC 式標籤選擇器：可搜尋＋分類收合＋下拉多選。勾選框保留原本的 name，存檔邏輯不用改。
+function audienceTagPicker(name,selectedIds){
+  const tags=state.tags||[];
+  if(!tags.length) return `<small class="muted">目前沒有標籤，可到「標籤」頁建立</small>`;
+  const sel=new Set((selectedIds||[]).map(String));
+  const groups=new Map();
+  for(const t of tags){ const c=t.category||"未分類"; if(!groups.has(c)) groups.set(c,[]); groups.get(c).push(t); }
+  const cats=[...groups.keys()].sort((a,b)=> a==="未分類"?1 : b==="未分類"?-1 : a.localeCompare(b,"zh-Hant"));
+  const count=tags.filter(t=>sel.has(String(t.id))).length;
+  return `<div class="tagpick" data-tagpick>
+    <button type="button" class="tagpick-toggle" data-action="tagpick-toggle"><span class="tagpick-count" data-tagpick-count>${count?`已選 ${count} 個標籤`:"選擇標籤"}</span><span class="tagpick-caret">▾</span></button>
+    <div class="tagpick-panel" data-tagpick-panel hidden>
+      <input type="search" class="tagpick-search" data-tagpick-search placeholder="搜尋分類或標籤名稱" autocomplete="off">
+      <div class="tagpick-empty" data-tagpick-empty hidden>找不到符合的標籤</div>
+      <div class="tagpick-cats">${cats.map(c=>{
+        const items=groups.get(c), picked=items.filter(t=>sel.has(String(t.id))).length;
+        return `<details class="tagpick-cat" data-tagpick-cat${picked?" open":""}><summary><span class="tagpick-cat-name">${escapeHtml(c)}</span><span class="tagpick-cat-n">${picked?`${picked}/${items.length}`:items.length}</span></summary><div class="tagpick-items">${items.map(t=>`<label class="tagpick-item" data-tp="${escapeHtml((c+" "+t.name).toLowerCase())}"><input type="checkbox" name="${name}" value="${escapeHtml(t.id)}" ${sel.has(String(t.id))?"checked":""}><span>${escapeHtml(t.name)}</span></label>`).join("")}</div></details>`;
+      }).join("")}</div>
+    </div>
+  </div>`;
+}
+function tagPickFilter(panel,q){
+  const query=(q||"").toLowerCase().trim();
+  let any=false;
+  panel.querySelectorAll("[data-tagpick-cat]").forEach(cat=>{
+    let shown=0;
+    cat.querySelectorAll("[data-tp]").forEach(it=>{ const hit=!query||it.dataset.tp.includes(query); it.hidden=!hit; if(hit){ shown++; any=true; } });
+    cat.hidden=shown===0;
+    if(query&&shown) cat.open=true;
+  });
+  const empty=panel.querySelector("[data-tagpick-empty]"); if(empty) empty.hidden=any;
+}
+function tagPickCount(box){
+  if(!box) return;
+  const n=box.querySelectorAll("input[type=checkbox]:checked").length;
+  const el=box.querySelector("[data-tagpick-count]"); if(el) el.textContent=n?`已選 ${n} 個標籤`:"選擇標籤";
+  box.querySelectorAll("[data-tagpick-cat]").forEach(cat=>{ const all=cat.querySelectorAll("input[type=checkbox]").length, ck=cat.querySelectorAll("input[type=checkbox]:checked").length; const n2=cat.querySelector(".tagpick-cat-n"); if(n2) n2.textContent=ck?`${ck}/${all}`:all; });
+}
 // 主辦單位與共享：新活動預設目前單位；只能選自己有「活動管理」的單位。共享只影響「看得到活動資訊」，名單仍只給主辦單位。
 function eventOrgFields(e){
   const mineOrgs=orgList().filter(o=>hasOrgPerm(who(),o.id,"events")), org=eventOrg(e), vis=e.visibility||"org", shared=e.shared_org_ids||[];
@@ -2487,7 +2525,7 @@ function eventForm(id,newKind){
       <small class="muted">留空＝依場次時間自動（開始前 3 小時～結束後 2 小時）。報到時段外，會員看得到課程但點不了。</small>
       <label style="display:block;margin-top:10px">開放對象</label>
       <div class="fee-modes"><label class="radio-pill"><input type="radio" name="checkin_audience" value="all" ${checkinTagIds.length?"":"checked"}> 全體會員</label><label class="radio-pill"><input type="radio" name="checkin_audience" value="tags" ${checkinTagIds.length?"checked":""}> 只限指定標籤</label></div>
-      <div class="plan-sessions" style="margin-top:6px">${(state.tags||[]).length?(state.tags||[]).map(t=>`<label><input type="checkbox" name="checkin_tag" value="${escapeHtml(t.id)}" ${checkinTagIds.includes(String(t.id))?"checked":""}> ${escapeHtml(t.name)}</label>`).join("　"):`<small class="muted">目前沒有標籤，可到「標籤」頁建立</small>`}</div>
+      <div style="margin-top:6px">${audienceTagPicker("checkin_tag",checkinTagIds)}</div>
       <small class="muted">選「只限指定標籤」時，只有被貼到勾選標籤的會員能在報到專區看到並報到（後端強制）；「全體會員」時忽略勾選。報到課程若不想出現在一般報名清單，可一併勾上面的「不公開」。</small>
     </div>
     <div class="field full"><label>報名完成訊息（選填）</label><textarea name="done_message" maxlength="500" rows="3" placeholder="會接在系統預設（感謝＋繳費提醒）下面，例如：集合在一樓大廳、記得攜帶瑜伽墊、加入 LINE 群：…">${v("done_message")}</textarea><small class="muted">留空＝只顯示系統預設訊息。這段會顯示在學員報名完成的畫面。</small></div>
@@ -3039,6 +3077,7 @@ async function onClick(event){
   const btn=event.target.closest("[data-action]");
   if(!btn){ if(event.target.id==="contactSearch"||event.target.id==="checkinSearch")return; return; }
   const action=btn.dataset.action;
+  if(action==="tagpick-toggle"){ const box=btn.closest("[data-tagpick]"), panel=box?.querySelector("[data-tagpick-panel]"); if(panel){ document.querySelectorAll("[data-tagpick-panel]").forEach(p=>{ if(p!==panel) p.hidden=true; }); panel.hidden=!panel.hidden; } return; }
   if(action==="close-modal") return closeModal();
   if(action==="edit-profile") return profileForm();
   if(action==="student-logout"){ await studentSignOut(); location.hash="#register"; return toast("已登出"); }
@@ -3219,8 +3258,10 @@ document.addEventListener("input",event=>{
     const value=event.target.value.toLowerCase().trim();
     document.querySelectorAll("[data-search]").forEach(row=>row.hidden=!row.dataset.search.includes(value));
   }
+  if(event.target.dataset?.tagpickSearch!==undefined){ const panel=event.target.closest("[data-tagpick-panel]"); if(panel) tagPickFilter(panel,event.target.value); return; }
 });
 document.addEventListener("change",event=>{
+  if(event.target.name==="checkin_tag"){ tagPickCount(event.target.closest("[data-tagpick]")); return; }
   if(event.target.name==="mode"&&event.target.closest?.("#tagExportForm")) tagExportCount();
   if(event.target.closest?.(".reg-form")) refreshConditional(document);
   if(event.target.name==="account_type"){ const box=event.target.form.querySelector("[data-org-roles]"); if(box) box.hidden=event.target.value==="admin"; return; }
