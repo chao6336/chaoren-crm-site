@@ -461,6 +461,9 @@ export function eventState(event, now = new Date()) {
   if (event.status === "completed") return "已結束";
   // 四欄選填：沒填報名截止＝不設截止；沒填名額＝不限
   if (event.registration_deadline && new Date(event.registration_deadline) < now) return "已截止";
+  // 活動時間結束後自動封存、不能再報名（沒填結束時間就用開始時間 +4 小時，與志工到期、報到封存同一套）
+  const end = event.ends_at ? new Date(event.ends_at) : (event.starts_at ? new Date(new Date(event.starts_at).getTime() + 4 * 3600e3) : null);
+  if (end && end < now) return "已結束";
   if (event.capacity != null && (event.registration_count || 0) >= event.capacity) return "已額滿";
   return "報名中";
 }
