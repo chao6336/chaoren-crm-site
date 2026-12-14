@@ -511,7 +511,7 @@ function eventsPage(kind){
     canAssignOf(e)&&`<a href="#${home}" data-action="assign-staff" data-id="${e.id}">志工</a>`,
     canEvents(e)&&`<a href="#${home}" data-action="edit-event" data-id="${e.id}">編輯</a>`,isAdmin()&&`<a href="#${home}" class="danger-link" data-action="delete-event" data-id="${e.id}">刪除</a>`].filter(Boolean).join("　")||`<span class="muted">—</span>`;
   const create=`${list.some(canExportOf)?`<button class="secondary" data-action="export-pick" data-kind="${kind}">匯出</button>`:""}${canEvents()?`<button data-action="edit-event" data-kind="${kind}">＋ 建立${K}</button>`:""}`;
-  return `${pageHead(`${K}管理`,`建立${K}、查看報名進度並取得公開連結。`,create)}<div class="table-wrap"><table><thead><tr><th>${K}</th><th>日期</th><th>地點</th><th>報名</th><th>狀態</th><th>操作</th></tr></thead><tbody>${list.map(e=>`<tr><td><a href="#register?event=${e.id}" title="打開報名頁"><strong>${escapeHtml(eventLabel(e))}</strong></a><br><small>${escapeHtml(e.theme)}</small> ${orgTag(e)}${e.unlisted?`<span class="pill off">🔒不公開</span>`:""}${e.hide_sessions?`<span class="pill off">隱藏場次</span>`:""}${e.checkin_enabled?`<span class="pill">🪧報到專區</span>`:""}</td><td>${eventWhen(e)}</td><td>${escapeHtml(e.location||"")}</td><td>${e.registration_count}/${e.capacity??"不限"}</td><td><span class="pill">${eventState(e)}</span></td><td>${ops(e)}</td></tr>`).join("")||`<tr><td colspan="6" class="empty">還沒有${K}</td></tr>`}</tbody></table></div>`;
+  return `${pageHead(`${K}管理`,`建立${K}、查看報名進度並取得公開連結。`,create)}<div class="table-wrap"><table><thead><tr><th>${K}</th><th>日期</th><th>地點</th><th>報名</th><th>狀態</th><th>操作</th></tr></thead><tbody>${list.map(e=>`<tr><td><a href="#register?event=${e.id}" title="打開報名頁"><strong>${escapeHtml(eventLabel(e))}</strong></a> ${orgTag(e)}${e.unlisted?`<span class="pill off">🔒不公開</span>`:""}${e.hide_sessions?`<span class="pill off">隱藏場次</span>`:""}${e.checkin_enabled?`<span class="pill">🪧報到專區</span>`:""}</td><td>${eventWhen(e)}</td><td>${escapeHtml(e.location||"")}</td><td>${e.registration_count}/${e.capacity??"不限"}</td><td><span class="pill">${eventState(e)}</span></td><td>${ops(e)}</td></tr>`).join("")||`<tr><td colspan="6" class="empty">還沒有${K}</td></tr>`}</tbody></table></div>`;
 }
 
 // only：只列這些區域（有區域範圍的人新增／編輯會員時，區域只能選範圍內的）
@@ -1993,7 +1993,6 @@ function loginChoiceCard(sub,hash){
   const openUrl=config.liffId?liffOpenUrl(hash):"";
   return `<article class="card login-card">
     <div class="login-avatar" aria-hidden="true">${ICON_LOGIN_USER}</div>
-    <p class="login-brand">晁人文鼎協會</p>
     <h1>會員登入</h1>
     <p class="login-sub">${sub}</p>
     <div class="login-methods">
