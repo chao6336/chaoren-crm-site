@@ -1,4 +1,4 @@
-import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword, findEventByKey, mustReadUrls } from "./lib.js?v=20261206-18";
+import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword, findEventByKey, mustReadUrls } from "./lib.js?v=20261206-21";
 
 const config = window.CRM_CONFIG || {};
 const live = !config.demoMode && config.supabaseUrl && config.supabasePublishableKey;
@@ -1269,11 +1269,15 @@ async function revealNationalId(id){
   $("#nidValue").textContent=value||"—";
 }
 
+// 多場次活動（同 series_id 有多場）：報到時段是整個活動共用，對個別場次沒有意義，
+// 所以封存／報到時段要忽略它、改用每場自己的時間（見 lib.js checkinWindow 的 multi 參數）。
+function isMultiSession(e){ return !!e && !!e.series_id && (state.events||[]).some(x=>x.series_id===e.series_id && x.id!==e.id); }
+
 function checkin(){
   const mine=visibleEvents().filter(canCheckinOf);
   // 預設選第一場還沒封存的活動；結束的活動仍可選來看（唯讀）
-  const eventId=query().get("event")||(mine.find(e=>!checkinArchived(e))||mine[0])?.id; const event=mine.find(e=>e.id===eventId);
-  const archived=event?checkinArchived(event):false;
+  const eventId=query().get("event")||(mine.find(e=>!checkinArchived(e,new Date(),isMultiSession(e)))||mine[0])?.id; const event=mine.find(e=>e.id===eventId);
+  const archived=event?checkinArchived(event,new Date(),isMultiSession(event)):false;
   if(!event&&query().get("event")) return `${pageHead("現場報到","找不到這場活動，或你沒有這場活動的報到權限。")}`;
   const regs=roster().filter(r=>r.event_id===eventId&&!r.cancelled_at);
   const done=regs.filter(r=>r.attendance_status==="attended").length;
@@ -1281,7 +1285,7 @@ function checkin(){
   const pay=r=>r.payment_status==="installment"?"分期繳費":r.payment_status==="paid"?"已繳":r.payment_status==="free"?"免費":"待確認款項";
   const qrBtn=event&&canEvents(event)&&!archived?`<button data-action="show-qr" data-event="${event.id}">報到 QR Code</button>`:"";
   // 2026-11-24 louis趙：活動變多時可以直接打字搜尋
-  checkinPick={items:mine.map(e=>({id:e.id,label:`${eventLabel(e)}${checkinArchived(e)?"（已結束・封存）":""}`})),current:eventId,active:0};
+  checkinPick={items:mine.map(e=>({id:e.id,label:`${eventLabel(e)}${checkinArchived(e,new Date(),isMultiSession(e))?"（已結束・封存）":""}`})),current:eventId,active:0};
   const curLabel=checkinPick.items.find(x=>x.id===eventId)?.label||"";
   const picker=`<div class="event-search"><input id="eventSwitchSearch" type="search" role="combobox" aria-expanded="false" aria-controls="eventSwitchList" aria-label="輸入活動名稱搜尋" placeholder="輸入活動名稱搜尋" autocomplete="off" value="${escapeHtml(curLabel)}"><div class="event-search-list" id="eventSwitchList" role="listbox" hidden></div></div>`;
   const stateBox=r=>archived?`<span class="pill${r.attendance_status==="attended"?"":" off"}">${r.attendance_status==="attended"?"已報到":"未報到"}</span>`:`<button data-action="toggle-checkin" data-id="${r.id}" class="${r.attendance_status==="attended"?"secondary":""}">${r.attendance_status==="attended"?"已報到 ✓":"確認報到"}</button>`;
@@ -1865,7 +1869,7 @@ function demoMemberApi(action,payload){
   if(action==="register_form") return demoRegisterForm(me,payload);
   if(action==="checkin"){
     const event=state.events.find(e=>e.id===payload.event_id);
-    const problem=checkinProblem(event,payload.token,state.checkin_codes?.[payload.event_id]);
+    const problem=checkinProblem(event,payload.token,state.checkin_codes?.[payload.event_id],new Date(),isMultiSession(event));
     if(problem)return {error:CHECKIN_MESSAGES[problem],code:problem};
     let joined=false;
     if(!me&&payload.quickJoin){ me={id:crypto.randomUUID(),member_no:nextMemberNo(),name:"LINE 新朋友",phone:"",email:"",gender:null,birth_date:null,region_id:null,address:"",national_id:"",notes:"LINE 掃碼快速報到建立，尚未填電話等資料",display_name:"LINE 新朋友",line_user_id:line,line_status:"active",marketing_consent:false,tags:[],last_interaction_at:new Date().toISOString(),created_at:new Date().toISOString()}; state.contacts.push(me); joined=true; }
@@ -1881,7 +1885,7 @@ function demoMemberApi(action,payload){
     if(!me)return notMember;
     const now=new Date();
     const myTagIds=(state.tags||[]).filter(t=>(me.tags||[]).includes(t.name)).map(t=>String(t.id));
-    const sessions=state.events.filter(e=>e.checkin_enabled&&["published","completed"].includes(e.status)&&checkinAreaOpen(e,now)&&checkinAudienceAllows(myTagIds,e))
+    const sessions=state.events.filter(e=>e.checkin_enabled&&["published","completed"].includes(e.status)&&checkinAreaOpen(e,now,isMultiSession(e))&&checkinAudienceAllows(myTagIds,e))
       .map(e=>{ const r=state.registrations.find(x=>x.event_id===e.id&&x.contact_id===me.id&&!x.cancelled_at); return {id:e.id,title:e.title,session_name:e.session_name,location:e.location,starts_at:e.starts_at,ends_at:e.ends_at,attended:r?.attendance_status==="attended"}; });
     return {ok:true,sessions};
   }
@@ -1889,7 +1893,7 @@ function demoMemberApi(action,payload){
     const event=state.events.find(e=>e.id===payload.event_id);
     if(!event||!["published","completed"].includes(event.status))return {error:"這堂課目前未開放",code:"EVENT_CLOSED"};
     if(!event.checkin_enabled)return {error:"這堂課沒有開放報到專區自助報到",code:"NOT_CHECKIN_EVENT"};
-    if(!checkinAreaOpen(event,new Date())){ const w=checkinWindow(event); const notOpen=w.opensAt&&new Date()<w.opensAt; return notOpen?{error:"報到還沒開放，請在報到時段內再試",code:"NOT_OPEN"}:{error:"這堂課的報到已結束",code:"CHECKIN_CLOSED"}; }
+    if(!checkinAreaOpen(event,new Date(),isMultiSession(event))){ const w=checkinWindow(event,isMultiSession(event)); const notOpen=w.opensAt&&new Date()<w.opensAt; return notOpen?{error:"報到還沒開放，請在報到時段內再試",code:"NOT_OPEN"}:{error:"這堂課的報到已結束",code:"CHECKIN_CLOSED"}; }
     if(!me)return notMember;
     const myTagIds=(state.tags||[]).filter(t=>(me.tags||[]).includes(t.name)).map(t=>String(t.id));
     if(!checkinAudienceAllows(myTagIds,event))return {error:"這堂課不開放給你報到",code:"NOT_ELIGIBLE"};
@@ -2117,7 +2121,7 @@ async function showCheckinQr(eventId,{renew=false}={}){
     token=state.checkin_codes[eventId];
   }
   if(renew)audit("重新產生報到 QR Code",event.title); else audit("開啟報到 QR Code",event.title); persist();
-  const url=checkinUrl(eventId,token); const {opensAt,closesAt}=checkinWindow(event);
+  const url=checkinUrl(eventId,token); const {opensAt,closesAt}=checkinWindow(event,isMultiSession(event));
   const code=window.qrcode(0,"M"); code.addData(url); code.make();
   modal(`<h2>報到 QR Code</h2><p><strong>${escapeHtml(eventLabel(event))}</strong><br><span class="muted">${fmtDate(event.starts_at)}・${escapeHtml(event.location)}</span></p>
     <div class="qr-big">${code.createSvgTag(6,0)}</div>
@@ -3522,7 +3526,7 @@ async function executeAnonymize(confirmText){
 async function toggleCheckin(id){
   const reg=roster().find(r=>r.id===id), ev=state.events.find(e=>e.id===reg?.event_id);
   if(!reg||!ev||!canCheckinReg(ev,reg))return toast("你沒有權限處理這位會員的報到");
-  if(checkinArchived(ev)) return toast("這場活動已結束，報到資料已封存，不能再修改");
+  if(checkinArchived(ev,new Date(),isMultiSession(ev))) return toast("這場活動已結束，報到資料已封存，不能再修改");
   const next=reg.attendance_status==="attended"?"registered":"attended";
   if(live){ const {error}=await supabase.rpc("set_attendance",{p_registration_id:id,p_attended:next==="attended"}); if(error)return toast(error.message.includes("CHECKIN_ARCHIVED")?"這場活動已結束，報到資料已封存，不能再修改":error.message.includes("FORBIDDEN")?"你沒有權限處理這位會員的報到":error.message); await loadLiveData(); }
   else {

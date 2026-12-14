@@ -182,6 +182,8 @@ body.auth-screen #app{height:100vh;height:100dvh;padding:0;overflow:auto}
 /* 2026-12-09：長名單（會員資料）表頭凍結，只套用在 .freeze-head，不影響其他頁的表格。.table-wrap 的 overflow:auto 會讓 sticky 表頭失效；桌機下改用整頁捲動（欄位放得下），表頭凍在 topbar（68px）下方。手機維持可左右捲。 */
 @media(min-width:821px){.freeze-head{overflow:visible}}
 .freeze-head th{top:68px;z-index:5}
+/* 手機：topbar 不是 68px，且表格仍在 overflow:auto 的 .table-wrap 內，沿用 68px 會把表頭往下推、蓋住第一列。手機改回 top:0（和其他表格一樣正常黏頂）。 */
+@media(max-width:820px){.freeze-head th{top:0}}
 /* 右下角「回到最頂端」浮動鈕：捲到下面才出現。手機底部有固定選單列，往上墊高避免卡住。 */
 .to-top{position:fixed;right:22px;bottom:22px;z-index:40;width:46px;height:46px;padding:0;border-radius:50%;background:var(--green);color:#fff;font-size:22px;line-height:46px;text-align:center;box-shadow:0 4px 14px rgba(22,35,30,.28);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .18s,transform .18s}
 .to-top.show{opacity:.92;visibility:visible;transform:none}

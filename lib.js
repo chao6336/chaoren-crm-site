@@ -645,13 +645,16 @@ export function dashboardStats(events, registrations, contacts) {
 // 報到時段：報到專區（第4區）可自訂 checkin_opens_at／checkin_closes_at，優先用它們；
 // 沒填才退回原本（開始前 3 小時～結束後 2 小時）。與資料庫 checkin_window 一致。
 // 沒有對應時間（null）＝那一端不設限；一般活動沒有自訂欄位＝行為完全不變。
-export function checkinWindow(event) {
+// multi＝這是多場次活動（同 series_id 有多場）。多場次時，自訂報到時段（checkin_opens_at／closes_at）
+// 是整個活動共用、對個別場次沒有意義（會害已過的場次不封存），所以忽略它，一律用每場自己的時間
+// （開始前 3 小時～結束後 2 小時）。與資料庫 checkin_window 一致。
+export function checkinWindow(event, multi = false) {
   const ev = event || {};
   const toTime = v => { if (v == null || v === "") return null; const t = new Date(v).getTime(); return Number.isNaN(t) ? null : t; };
   const start = toTime(ev.starts_at);
   const end = ev.ends_at ? toTime(ev.ends_at) : (start != null ? start + 4 * 3600e3 : null);
-  const opensCustom = toTime(ev.checkin_opens_at);
-  const closesCustom = toTime(ev.checkin_closes_at);
+  const opensCustom = multi ? null : toTime(ev.checkin_opens_at);
+  const closesCustom = multi ? null : toTime(ev.checkin_closes_at);
   const opensAt = opensCustom != null ? new Date(opensCustom) : (start != null ? new Date(start - 3 * 3600e3) : null);
   const closesAt = closesCustom != null ? new Date(closesCustom) : (end != null ? new Date(end + 2 * 3600e3) : null);
   return { opensAt, closesAt };
@@ -659,15 +662,15 @@ export function checkinWindow(event) {
 
 // 2026-11-22：報到時間結束（活動結束後 2 小時、或自訂報到結束）＝報到資料封存，任何人都不能再改報到（資料庫 2026-11-22_checkin_archive 同規則）。
 // 報到會自動貼活動標籤；封存後標籤要改請到標籤頁手動處理。
-export function checkinArchived(event, now = new Date()) {
-  const { closesAt } = checkinWindow(event);
+export function checkinArchived(event, now = new Date(), multi = false) {
+  const { closesAt } = checkinWindow(event, multi);
   return Boolean(closesAt) && now > closesAt;
 }
 
-export function checkinProblem(event, token, validToken, now = new Date()) {
+export function checkinProblem(event, token, validToken, now = new Date(), multi = false) {
   if (!event || !["published", "completed"].includes(event.status)) return "EVENT_CLOSED";
   if (!token || token !== validToken) return "INVALID_TOKEN";
-  const { opensAt, closesAt } = checkinWindow(event);
+  const { opensAt, closesAt } = checkinWindow(event, multi);
   if (opensAt && now < opensAt) return "NOT_OPEN";
   if (closesAt && now > closesAt) return "CHECKIN_CLOSED";
   return null;
@@ -683,9 +686,9 @@ export function checkinAudienceAllows(memberTagIds = [], event = {}) {
 }
 
 // 這堂報到課程現在開不開放報到：要是報到課程（checkin_enabled）且在報到時段內。
-export function checkinAreaOpen(event = {}, now = new Date()) {
+export function checkinAreaOpen(event = {}, now = new Date(), multi = false) {
   if (!event.checkin_enabled) return false;
-  const { opensAt, closesAt } = checkinWindow(event);
+  const { opensAt, closesAt } = checkinWindow(event, multi);
   if (opensAt && now < opensAt) return false;
   if (closesAt && now > closesAt) return false;
   return true;
