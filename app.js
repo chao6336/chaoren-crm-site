@@ -1,4 +1,4 @@
-import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword, findEventByKey, mustReadUrls } from "./lib.js?v=20261206-21";
+import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword, findEventByKey, mustReadUrls } from "./lib.js?v=20261206-27";
 
 const config = window.CRM_CONFIG || {};
 const live = !config.demoMode && config.supabaseUrl && config.supabasePublishableKey;
@@ -868,11 +868,11 @@ function tagsPage(){
   const row=t=>`<tr data-tag-row="${escapeHtml(t.id)}"><td><input type="checkbox" data-tag-pick="${escapeHtml(t.id)}" ${tagPick.has(t.id)?"checked":""} aria-label="選取 ${escapeHtml(t.name)}"></td>
     <td><strong>${escapeHtml(t.name)}</strong></td><td>${t.category?`<span class="pill">${escapeHtml(t.category)}</span>`:`<span class="muted">未分類</span>`}</td>
     <td><button class="link" data-action="tag-members" data-id="${escapeHtml(t.id)}">${t.member_count} 人</button></td><td>${t.valid_days?`<span class="pill warn">${escapeHtml(tagExpiryLabel(t.valid_days))}</span>`:"永久"}</td>
-    <td class="actions"><button class="secondary small" data-action="tag-edit" data-id="${escapeHtml(t.id)}">編輯</button><button class="danger small" data-action="tag-delete" data-id="${escapeHtml(t.id)}">刪除</button></td></tr>`;
+    <td class="actions"><button class="secondary small" data-action="tag-edit" data-id="${escapeHtml(t.id)}">編輯</button>${canTagDelete()?`<button class="danger small" data-action="tag-delete" data-id="${escapeHtml(t.id)}">刪除</button>`:""}</td></tr>`;
   return `${pageHead("標籤",`共 ${all.length} 個標籤。時效標籤貼上後過了天數會自動失效；活動報到、課程繳費的標籤由系統自動貼。`,actions)}
     <div class="toolbar" style="margin-bottom:14px"><input id="tagSearch" class="search" type="search" placeholder="搜尋標籤名稱" value="${escapeHtml(tagView.q)}" autocomplete="off">
       ${sel("tagExpiry",tagView.expiry,[["","全部時效"],["permanent","永久標籤"],["temporary","暫時性標籤"]])}${sel("tagCategory",tagView.category,[["","全部分類"],...cats.map(c=>[c,c]),["none","未分類"]])}<span class="muted" id="tagShown"></span></div>
-    <div class="notice" id="tagBulk" ${tagPick.size?"":"hidden"}>已選 <strong id="tagPickCount">${tagPick.size}</strong> 個標籤　${canTagExport()?`<button class="small" data-action="tag-members-export">匯出名單</button> `:""}<button class="secondary small" data-action="tag-bulk-category">設定分類</button> <button class="danger small" data-action="tag-bulk-delete">刪除</button> <button class="link" data-action="tag-pick-clear">取消選取</button></div>
+    <div class="notice" id="tagBulk" ${tagPick.size?"":"hidden"}>已選 <strong id="tagPickCount">${tagPick.size}</strong> 個標籤　${canTagExport()?`<button class="small" data-action="tag-members-export">匯出名單</button> `:""}<button class="secondary small" data-action="tag-bulk-category">設定分類</button> ${canTagDelete()?`<button class="danger small" data-action="tag-bulk-delete">刪除</button> `:""}<button class="link" data-action="tag-pick-clear">取消選取</button></div>
     <div class="table-wrap"><table><thead><tr><th><input type="checkbox" id="tagPickAll" aria-label="全選目前顯示的標籤"></th><th>標籤名稱</th><th>分類</th><th>貼標人數</th><th>時效</th><th>動作</th></tr></thead><tbody>${all.map(row).join("")||`<tr><td colspan="6" class="empty">還沒有標籤</td></tr>`}</tbody></table></div>`;
 }
 function filterTagRows(){
@@ -926,6 +926,7 @@ async function saveTagEdit(data){
   audit("修改標籤",name); closeModal(); refreshTags("已儲存");
 }
 function tagDeleteConfirm(ids){
+  if(!canTagDelete()) return toast("刪除標籤只有總管理可以操作");
   const ts=ids.map(tagById).filter(Boolean); if(!ts.length) return;
   const people=ts.reduce((s,t)=>s+t.member_count,0);
   modal(`<h2>刪除 ${ts.length} 個標籤</h2><p>${ts.slice(0,20).map(t=>`<span class="pill">${escapeHtml(t.name)}</span>`).join(" ")}${ts.length>20?` 等 ${ts.length} 個`:""}</p>
@@ -933,6 +934,7 @@ function tagDeleteConfirm(ids){
     <div class="actions"><button class="danger" data-action="tag-delete-go" data-ids="${escapeHtml(JSON.stringify(ts.map(t=>t.id)))}">確定刪除</button><button class="secondary" data-action="close-modal">取消</button></div>`);
 }
 async function deleteTags(ids){
+  if(!canTagDelete()) return toast("刪除標籤只有總管理可以操作");
   const ts=ids.map(tagById).filter(Boolean);
   if(live){ const {error}=await supabase.from("tags").delete().in("id",ts.map(t=>t.id)); if(error) return toast("刪除失敗："+error.message); }
   else { const names=new Set(ts.map(t=>t.name)); state.tagDefs=(state.tagDefs||[]).filter(t=>!names.has(t.name)); for(const c of state.contacts){ c.tags=(c.tags||[]).filter(n=>!names.has(n)); for(const n of names) if(c.tag_expires) delete c.tag_expires[n]; } }
@@ -985,7 +987,10 @@ function tagMembers(id){
 // 2026-11-22 依標籤匯出會員名單（分眾）：勾幾個標籤 → 選「有任一個」或「全部都有」→ 下載 CSV。
 // 名單含會員個資，和會員資料頁的「匯出 CSV」一樣只給總管理（之後 2B 的「會員資料庫下載」權限可以再開放）。
 // 資料來自畫面上已載入的會員（雲端是 contacts_safe），手機、Email 依登入者的權限顯示。
-const canTagExport=()=>isAdmin();
+// 標籤名單匯出：總管理，或有「標籤名單匯出」權限的工作人員（工作人員匯出只給限定欄位，見 tagExportDownload）
+const canTagExport=()=>isAdmin()||hasPlatformPerm(who(),"tag_export");
+// 刪除標籤（標籤定義本身）：只有總管理。資料庫端由 tags_admin_delete 政策把關（2026-12-16 SQL）
+const canTagDelete=()=>isAdmin();
 function tagSegment(names,mode){
   return myContacts().filter(c=>!c.anonymized_at).filter(c=>{ const has=new Set(c.tags||[]); return mode==="all"?names.every(n=>has.has(n)):names.some(n=>has.has(n)); });
 }
@@ -1006,14 +1011,21 @@ function tagExportCount(){
   el.textContent=`符合的會員：${tagSegment(names,mode).length} 位`;
 }
 function tagExportDownload(f){
-  if(!canTagExport()) return toast("匯出會員名單只有總管理可以操作");
+  if(!canTagExport()) return toast("匯出會員名單只有總管理或有「標籤名單匯出」權限的人可以操作");
   const names=JSON.parse(f.elements.names.value), mode=f.querySelector("[name=mode]:checked")?.value||f.elements.mode.value;
   const people=tagSegment(names,mode); if(!people.length) return toast("沒有符合條件的會員");
   const LINE={active:"可聯絡",blocked:"已封鎖",unlinked:"未綁定",unknown:"未知"};
-  const rows=people.map(c=>({member_no:c.member_no||"",name:c.name||"",gender:c.gender||"",region:c.region_name||regionName(c.region_id),city:c.residence_city||"",
-    phone:c.phone?(String(c.phone).includes("*")?c.phone:displayPhone(c.phone)):"",email:fullPii()?(c.email||""):"",line:LINE[c.line_status]||c.line_status||"",
-    matched:(c.tags||[]).filter(t=>names.includes(t)).join("、"),tags:(c.tags||[]).join("、")}));
-  const cols=[["會員編號","member_no"],["姓名","name"],["性別","gender"],["區域","region"],["居住縣市","city"],["手機","phone"],...(fullPii()?[["Email","email"]]:[]),["LINE 狀態","line"],["符合的標籤","matched"],["全部標籤","tags"]];
+  let rows,cols;
+  if(isAdmin()){
+    rows=people.map(c=>({member_no:c.member_no||"",name:c.name||"",gender:c.gender||"",region:c.region_name||regionName(c.region_id),city:c.residence_city||"",
+      phone:c.phone?(String(c.phone).includes("*")?c.phone:displayPhone(c.phone)):"",email:fullPii()?(c.email||""):"",line:LINE[c.line_status]||c.line_status||"",
+      matched:(c.tags||[]).filter(t=>names.includes(t)).join("、"),tags:(c.tags||[]).join("、")}));
+    cols=[["會員編號","member_no"],["姓名","name"],["性別","gender"],["區域","region"],["居住縣市","city"],["手機","phone"],...(fullPii()?[["Email","email"]]:[]),["LINE 狀態","line"],["符合的標籤","matched"],["全部標籤","tags"]];
+  }else{
+    // 被授權的工作人員：只給編號、姓名、性別、年齡、區域（不含手機、Email、地址、身分證、其他標籤）
+    rows=people.map(c=>({member_no:c.member_no||"",name:c.name||"",gender:c.gender||"",age:(c.age??ageFrom(c.birth_date))??"",region:c.region_name||regionName(c.region_id)}));
+    cols=[["會員編號","member_no"],["姓名","name"],["性別","gender"],["年齡","age"],["區域","region"]];
+  }
   const label=names.length===1?names[0]:`${names.length}個標籤_${mode==="all"?"全部都有":"任一"}`;
   download(`標籤名單_${label.replace(/[\/:*?"<>|]/g,"_")}_${localToday()}.csv`,rowsToCsv(rows,cols),"text/csv;charset=utf-8");
   audit("匯出標籤名單",`${names.join("、")}（${mode==="all"?"全部都有":"任一"}）${rows.length} 位`);
@@ -2322,8 +2334,8 @@ function demoStudentLink(action,payload){
 
 // 2026-11-20 權限改版：每個人逐項勾；總管理全部都有、不能取消。只有總管理的功能列出來但不能勾。
 const PERM_SHORT={roster:"名單",export:"匯出",payments:"繳費",checkin:"報到",assign:"志工",events:"活動編輯"};
-const PLATFORM_SHORT={members:"會員查看",phone:"完整手機",full_pii:"完整個資",import:"會員管理",tags:"標籤",messages:"LINE 訊息",weekly:"週報"};
-const ADMIN_ONLY_PERMS=[...(SPONSORSHIPS_ENABLED?["贊助紀錄：刪除"]:[]),"刪除活動、永久刪除會員","使用者、資料治理、待開通"];
+const PLATFORM_SHORT={members:"會員查看",phone:"完整手機",full_pii:"完整個資",import:"會員管理",tags:"標籤",tag_export:"標籤匯出",messages:"LINE 訊息",weekly:"週報"};
+const ADMIN_ONLY_PERMS=[...(SPONSORSHIPS_ENABLED?["贊助紀錄：刪除"]:[]),"刪除活動、永久刪除會員","刪除標籤","使用者、資料治理、待開通"];
 // 全平台權限：雲端存在 staff_profiles.platform_permissions（總管理載入的 state.staff 有），展示版存在 staff 上
 const staffRow=userId=>(state.staff||[]).find(x=>(live?x.user_id:x.id)===userId);
 function platformOf(userId){ return cleanPlatformPerms(staffRow(userId)?.platform_permissions); }

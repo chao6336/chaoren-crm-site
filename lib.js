@@ -144,12 +144,13 @@ export const PLATFORM_PERMS = [
   ["phone", "看完整手機（Email、地址仍遮罩）"],
   ["full_pii", "完整個資：手機、Email、地址、出生年月日（高風險，只開給極少數人）"],
   ["import", "會員資料管理（新增、編輯、匯入名冊）"],
-  ["tags", "標籤管理"],
+  ["tags", "標籤管理（建立、編輯、分類、貼標；刪除標籤只有總管理）"],
+  ["tag_export", "標籤名單匯出（依標籤下載會員名單；只含編號、姓名、性別、年齡、區域，不含手機、Email）"],
   ["messages", "LINE 訊息管理（寫草稿、選對象、核准送出；不能核准自己寫的）"],
   ["weekly", "週報（三個單位合計的數字）"]
 ];
 // 實際存在資料庫的代號（member_export、archive 是 2B 的功能，先認得、保留）
-const PLATFORM_KEYS = ["members", "phone", "full_pii", "import", "tags", "msg_advanced", "msg_approve", "weekly", "member_export", "archive"];
+const PLATFORM_KEYS = ["members", "phone", "full_pii", "import", "tags", "tag_export", "msg_advanced", "msg_approve", "weekly", "member_export", "archive"];
 export const cleanPlatformPerms = (list = []) => PLATFORM_KEYS.filter(k => (list || []).includes(k));
 export const platformPermsOf = who => who?.admin ? PLATFORM_KEYS : cleanPlatformPerms(who?.platform_permissions);
 // 勾選畫面用：存的代號 → 畫面上的項目（msg_* → messages）
