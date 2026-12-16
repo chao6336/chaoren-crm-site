@@ -1290,7 +1290,8 @@ function checkin(){
   const pay=r=>r.payment_status==="installment"?"分期繳費":r.payment_status==="paid"?"已繳":r.payment_status==="free"?"免費":"待確認款項";
   const qrBtn=event&&canEvents(event)&&!archived?`<button data-action="show-qr" data-event="${event.id}">報到 QR Code</button>`:"";
   // 2026-11-24 louis趙：活動變多時可以直接打字搜尋
-  checkinPick={items:mine.map(e=>({id:e.id,label:`${eventLabel(e)}${checkinArchived(e,new Date(),isMultiSession(e))?"（已結束・封存）":""}`})),current:eventId,active:0};
+  // 預設不把「已結束・封存」活動列進下拉（活動多會很亂）；打字搜尋時才一併比對，仍找得到
+  checkinPick={items:mine.map(e=>{const ar=checkinArchived(e,new Date(),isMultiSession(e));return {id:e.id,label:`${eventLabel(e)}${ar?"（已結束・封存）":""}`,archived:ar};}),current:eventId,active:0};
   const curLabel=checkinPick.items.find(x=>x.id===eventId)?.label||"";
   const picker=`<div class="event-search"><input id="eventSwitchSearch" type="search" role="combobox" aria-expanded="false" aria-controls="eventSwitchList" aria-label="輸入活動名稱搜尋" placeholder="輸入活動名稱搜尋" autocomplete="off" value="${escapeHtml(curLabel)}"><div class="event-search-list" id="eventSwitchList" role="listbox" hidden></div></div>`;
   const stateBox=r=>archived?`<span class="pill${r.attendance_status==="attended"?"":" off"}">${r.attendance_status==="attended"?"已報到":"未報到"}</span>`:`<button data-action="toggle-checkin" data-id="${r.id}" class="${r.attendance_status==="attended"?"secondary":""}">${r.attendance_status==="attended"?"已報到 ✓":"確認報到"}</button>`;
@@ -3215,12 +3216,15 @@ async function onClick(event){
 let checkinPick={items:[],current:null,active:0};
 function checkinPickMatches(){
   const box=$("#eventSwitchSearch"), q=(box?.dataset.typing?box.value:"").trim().toLowerCase();
-  return checkinPick.items.filter(x=>!q||x.label.toLowerCase().includes(q));
+  // 沒打字（預設清單）：只列未封存的，目前這場例外保留；有打字：全部比對，含已封存
+  return checkinPick.items.filter(x=> q ? x.label.toLowerCase().includes(q) : (!x.archived||x.id===checkinPick.current));
 }
 function renderCheckinPick(){
   const box=$("#eventSwitchSearch"), list=$("#eventSwitchList"); if(!box||!list) return;
   const found=checkinPickMatches(); checkinPick.active=Math.min(checkinPick.active,Math.max(found.length-1,0));
   list.innerHTML=found.length?found.map((x,i)=>`<button type="button" role="option" aria-selected="${x.id===checkinPick.current}" class="${i===checkinPick.active?"active":""}" data-action="checkin-event-pick" data-id="${escapeHtml(x.id)}">${escapeHtml(x.label)}</button>`).join(""):`<p class="muted">找不到符合的活動</p>`;
+  // 預設清單（沒打字）且有已封存活動時，提示可用搜尋找回封存的
+  if(!box.dataset.typing&&checkinPick.items.some(x=>x.archived)) list.innerHTML+=`<p class="muted" style="padding:8px 10px;margin:0;border-top:1px solid #e5e7eb">已結束・封存的活動不列在這裡，輸入名稱即可搜尋。</p>`;
   list.hidden=false; box.setAttribute("aria-expanded","true");
   list.querySelector(".active")?.scrollIntoView({block:"nearest"});
 }
