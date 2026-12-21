@@ -146,9 +146,16 @@ function visibleEvents(){
   const w=who(), o=curOrg(), list=o?eventsInOrgView(state.events,w,o):[];
   return [...list,...assignedEvents(state.events,w).filter(e=>!list.includes(e))];
 }
-// 不帶活動＝在目前單位能不能建立／收費；帶活動＝那場活動所屬單位的權限
-function canEvents(e){ return e?canManageEventOf(who(),e):Boolean(curOrg())&&hasOrgPerm(who(),curOrg(),"events"); }
-function canPay(e){ return e?canPayEvent(who(),e):Boolean(curOrg())&&hasOrgPerm(who(),curOrg(),"payments"); }
+// 2026-12-21：活動／課程列表改成一次顯示「我所有單位」主辦的活動＋指派給我的（不再依右上角單位切換）。去重。
+function eventsAllOrgs(){
+  const w=who(), seen=new Set(), out=[];
+  for(const o of orgsOf(w,orgList())) for(const e of eventsInOrgView(state.events,w,o)){ if(!seen.has(e.id)){ seen.add(e.id); out.push(e); } }
+  for(const e of assignedEvents(state.events,w)){ if(!seen.has(e.id)){ seen.add(e.id); out.push(e); } }
+  return out;
+}
+// 不帶活動＝在「任何一個單位」能不能建立／收費（右上角單位切換已移除）；帶活動＝那場活動所屬單位的權限
+function canEvents(e){ return e?canManageEventOf(who(),e):orgsOf(who(),orgList()).some(o=>hasOrgPerm(who(),o,"events")); }
+function canPay(e){ return e?canPayEvent(who(),e):orgsOf(who(),orgList()).some(o=>hasOrgPerm(who(),o,"payments")); }
 // 某一筆報名的繳費、報到按鈕：有區域範圍的人只能處理範圍內的會員（同資料庫 can_pay_registration、set_attendance）
 const canPayReg=(e,r)=>Boolean(e&&r)&&canPayRegistration(who(),e,r.region_id||null);
 const canCheckinReg=(e,r)=>Boolean(e&&r)&&canCheckinRegistration(who(),e,r.region_id||null);
@@ -186,9 +193,8 @@ function canOpen(route){
 // 右上角的單位切換：只有一個單位也顯示（讓人知道自己在哪個單位）；純志工沒有單位就藏起來
 function renderOrgPicker(){
   const el=$("#orgPicker"); if(!el) return;
-  const list=IS_ADMIN&&STAFF_ROLES.includes(state.role)?orgsOf(who(),orgList()):[];
-  el.hidden=!list.length;
-  el.innerHTML=list.map(id=>`<option value="${id}" ${id===curOrg()?"selected":""}>${escapeHtml(orgName(id))}</option>`).join("");
+  // 2026-12-21：移除右上角單位切換下拉——活動／課程列表改成一次顯示所有單位（每列標單位、依日期排序），不再需要切換。
+  el.hidden=true; el.innerHTML="";
 }
 function switchOrg(id){ state.org=id; try{ localStorage.setItem("chaoren-crm-org",id); }catch{} persist(); showUser(); render(); }
 // 學員看的頁面：不顯示後台選單，資料只走 LINE 身分。
@@ -506,17 +512,17 @@ function eventsPage(kind){
   if(kind==="event"&&query().get("kind")==="course"){ location.replace("#courses"); return ""; } // 舊書籤 #events?kind=course
   const K=KIND_LABELS[kind], home=KIND_ROUTES[kind], showEnded=query().get("ended")==="1";
   // 預設隱藏「已結束」活動讓列表清爽；上方一行可一鍵展開（已結束仍可查名單，只是收起來）
-  const all=visibleEvents().filter(e=>kindOf(e)===kind);
+  const all=eventsAllOrgs().filter(e=>kindOf(e)===kind);
   const endedCount=all.filter(e=>eventState(e)==="已結束").length;
   const list=showEnded?all:all.filter(e=>eventState(e)!=="已結束");
-  // 主辦單位標記：別的單位分享來的、或指派給我的，標出主辦單位；自己單位的標出共享方式
-  const orgTag=e=>eventOrg(e)!==curOrg()?`<span class="pill off">${escapeHtml(orgName(eventOrg(e)))}主辦${canEvents(e)||canRosterOf(e)?"":"・僅活動資訊"}</span>`:"";
+  // 2026-12-21：依活動日期排序（早到晚）；沒有日期（時間未定）排最後
+  list.sort((a,b)=>{ const ta=a.starts_at?new Date(a.starts_at).getTime():Infinity, tb=b.starts_at?new Date(b.starts_at).getTime():Infinity; return ta-tb; });
   const ops=e=>[canRosterPageOf(e)&&`<a href="#roster?event=${e.id}">名單</a>`,canCheckinOf(e)&&`<a href="#checkin?event=${e.id}">報到</a>`,
     canAssignOf(e)&&`<a href="#${home}" data-action="assign-staff" data-id="${e.id}">志工</a>`,
     canEvents(e)&&`<a href="#${home}" data-action="edit-event" data-id="${e.id}">編輯</a>`,isAdmin()&&`<a href="#${home}" class="danger-link" data-action="delete-event" data-id="${e.id}">刪除</a>`].filter(Boolean).join("　")||`<span class="muted">—</span>`;
   const create=`${all.some(canExportOf)?`<button class="secondary" data-action="export-pick" data-kind="${kind}">匯出</button>`:""}${canEvents()?`<button data-action="edit-event" data-kind="${kind}">＋ 建立${K}</button>`:""}`;
   const endedToggle=endedCount?`<p class="muted" style="margin:0 0 10px">${showEnded?`顯示全部（含 <strong>${endedCount}</strong> 場已結束）　<a href="#${home}">只看進行中</a>`:`已隱藏 <strong>${endedCount}</strong> 場已結束　<a href="#${home}?ended=1">顯示已結束</a>`}</p>`:"";
-  return `${pageHead(`${K}管理`,`建立${K}、查看報名進度並取得公開連結。`,create)}${endedToggle}<div class="table-wrap"><table><thead><tr><th>${K}</th><th>日期</th><th>地點</th><th>報名</th><th>狀態</th><th>操作</th></tr></thead><tbody>${list.map(e=>`<tr><td><a href="#register?event=${e.id}" title="打開報名頁"><strong>${escapeHtml(eventLabel(e))}</strong></a> ${orgTag(e)}${e.unlisted?`<span class="pill off">🔒不公開</span>`:""}${e.hide_sessions?`<span class="pill off">隱藏場次</span>`:""}${e.checkin_enabled?`<span class="pill">🪧報到專區</span>`:""}</td><td>${eventWhen(e)}</td><td>${escapeHtml(e.location||"")}</td><td>${e.registration_count}/${e.capacity??"不限"}</td><td><span class="pill">${eventState(e)}</span></td><td>${ops(e)}</td></tr>`).join("")||`<tr><td colspan="6" class="empty">${endedCount&&!showEnded?"目前沒有進行中的活動（已結束的已收起，可按上方「顯示已結束」）":`還沒有${K}`}</td></tr>`}</tbody></table></div>`;
+  return `${pageHead(`${K}管理`,`建立${K}、查看報名進度並取得公開連結。`,create)}${endedToggle}<div class="table-wrap"><table><thead><tr><th>單位</th><th>${K}</th><th>日期</th><th>地點</th><th>報名</th><th>狀態</th><th>操作</th></tr></thead><tbody>${list.map(e=>`<tr><td><span class="pill">${escapeHtml(orgName(eventOrg(e)))}</span></td><td><a href="#register?event=${e.id}" title="打開報名頁"><strong>${escapeHtml(eventLabel(e))}</strong></a>${e.unlisted?`<span class="pill off">🔒不公開</span>`:""}${e.hide_sessions?`<span class="pill off">隱藏場次</span>`:""}${e.checkin_enabled?`<span class="pill">🪧報到專區</span>`:""}</td><td>${eventWhen(e)}</td><td>${escapeHtml(e.location||"")}</td><td>${e.registration_count}/${e.capacity??"不限"}</td><td><span class="pill">${eventState(e)}</span></td><td>${ops(e)}</td></tr>`).join("")||`<tr><td colspan="7" class="empty">${endedCount&&!showEnded?"目前沒有進行中的活動（已結束的已收起，可按上方「顯示已結束」）":`還沒有${K}`}</td></tr>`}</tbody></table></div>`;
 }
 
 // only：只列這些區域（有區域範圍的人新增／編輯會員時，區域只能選範圍內的）
@@ -534,7 +540,7 @@ function contacts(){
   const subtitle=isAdmin()?"總管理看得到全部會員；身分證只顯示遮罩，需要時另按「查看」。"
     :`三個單位共用同一份會員名冊${scope.length?`；你只看得到${escapeHtml(scopeText())}的會員`:""}。${fullPii()?"你有完整個資權限。":`${phoneOk()?"手機完整顯示；":"手機、"}Email、地址與身分證會遮罩，生日只顯示月日。`}`;
   const regionFilter=scope.length===1?"":`<select id="regionFilter" aria-label="依區域篩選"><option value="">全部區域</option>${(state.regions||[]).filter(r=>!scope.length||scope.includes(r.id)).map(r=>`<option value="${r.id}" ${r.id===filter?"selected":""}>${escapeHtml(r.name)}</option>`).join("")}${scope.length?"":`<option value="none" ${filter==="none"?"selected":""}>未分區</option>`}</select>`;
-  return `${pageHead("會員資料",subtitle,actions)}<div class="toolbar"><input class="search" id="contactSearch" placeholder="搜尋會員編號、姓名、LINE 名稱或標籤" aria-label="搜尋會員">${regionFilter}${sortMenu}</div><p class="muted">共 ${rows.length} 位</p><div class="table-wrap freeze-head"><table><thead><tr><th>編號</th><th>會員</th><th>性別／年齡</th><th>區域</th><th>手機</th><th>標籤</th><th>LINE</th><th>接收訊息</th></tr></thead><tbody id="contactRows">${contactRows(rows)||`<tr><td colspan="8" class="empty">沒有符合的會員</td></tr>`}</tbody></table></div>`;
+  return `${pageHead("會員資料",subtitle,actions)}<div class="toolbar"><input class="search" id="contactSearch" placeholder="搜尋會員編號、姓名、手機、LINE 名稱或標籤" aria-label="搜尋會員">${regionFilter}${sortMenu}</div><p class="muted">共 ${rows.length} 位</p><div class="table-wrap freeze-head"><table><thead><tr><th>編號</th><th>會員</th><th>性別／年齡</th><th>區域</th><th>手機</th><th>標籤</th><th>LINE</th><th>接收訊息</th></tr></thead><tbody id="contactRows">${contactRows(rows)||`<tr><td colspan="8" class="empty">沒有符合的會員</td></tr>`}</tbody></table></div>`;
 }
 // 從舊系統匯入的會員常有幾十個標籤：清單只顯示前 3 個，其餘在詳細頁展開。
 function tagPills(tags=[],limit=3){ const shown=tags.slice(0,limit).map(t=>`<span class="pill">${escapeHtml(t)}</span>`).join(" "); return tags.length>limit?`${shown} <span class="pill off">＋${tags.length-limit}</span>`:shown; }
@@ -1173,7 +1179,7 @@ async function removeCtag(contactId,name){
   } else { const c=state.contacts.find(x=>x.id===contactId); c.tags=(c.tags||[]).filter(n=>n!==name); if(c.tag_expires) delete c.tag_expires[name]; persist(); }
   audit("撕下標籤",`${raw.member_no||""}・${name}`.slice(0,80)); render(); viewContact(contactId); toast("已撕下");
 }
-function contactRows(rows){ return rows.map(c=>`<tr class="clickable" data-action="view-contact" data-id="${c.id}" data-search="${escapeHtml([c.member_no,c.name,c.display_name,...(c.tags||[])].join(" ").toLowerCase())}"><td class="member-no">${escapeHtml(c.member_no||"")}</td><td><strong>${escapeHtml(c.name)}</strong>${c.merge_hint?` <span class="pill merge-hint" title="${escapeHtml(c.merge_hint)}">待合併</span>`:""}<br><small>${escapeHtml(c.display_name)}</small></td><td>${escapeHtml(c.gender||"—")}／${c.age??"—"}</td><td>${escapeHtml(c.region_name||regionName(c.region_id))}</td><td>${escapeHtml(showPhone(c.phone))}</td><td>${tagPills(c.tags)}</td><td><span class="pill ${c.line_status!=="active"?"off":""}">${({active:"可聯絡",blocked:"已封鎖"})[c.line_status]||"未綁定"}</span></td><td><span class="pill ${c.marketing_consent?"":"off"}">${c.marketing_consent?"已同意":"未同意"}</span></td></tr>`).join(""); }
+function contactRows(rows){ return rows.map(c=>{ const pd=String(c.phone||"").replace(/\D/g,""); const pl=pd.startsWith("886")?"0"+pd.slice(3):pd; return `<tr class="clickable" data-action="view-contact" data-id="${c.id}" data-search="${escapeHtml([c.member_no,c.name,c.display_name,...(c.tags||[]),c.phone,pd,pl].join(" ").toLowerCase())}"><td class="member-no">${escapeHtml(c.member_no||"")}</td><td><strong>${escapeHtml(c.name)}</strong>${c.merge_hint?` <span class="pill merge-hint" title="${escapeHtml(c.merge_hint)}">待合併</span>`:""}<br><small>${escapeHtml(c.display_name)}</small></td><td>${escapeHtml(c.gender||"—")}／${c.age??"—"}</td><td>${escapeHtml(c.region_name||regionName(c.region_id))}</td><td>${escapeHtml(showPhone(c.phone))}</td><td>${tagPills(c.tags)}</td><td><span class="pill ${c.line_status!=="active"?"off":""}">${({active:"可聯絡",blocked:"已封鎖"})[c.line_status]||"未綁定"}</span></td><td><span class="pill ${c.marketing_consent?"":"off"}">${c.marketing_consent?"已同意":"未同意"}</span></td></tr>`;}).join(""); }
 
 function viewContact(id){
   const raw=myContacts().find(c=>c.id===id); if(!raw)return toast("找不到這位會員，或你沒有權限查看");
