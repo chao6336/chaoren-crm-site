@@ -170,7 +170,8 @@ const canExportOf=e=>hasOrgPerm(who(),eventOrg(e),"export");
 const canAssignOf=e=>canAssignIn(who(),eventOrg(e));
 // 報名名單：雲端由 event_roster view 決定範圍；展示版用同一規則（lib.rosterForEvents）。只留這個畫面列的活動。
 function roster(){
-  const evs=visibleEvents(), ids=new Set(evs.map(e=>e.id));
+  // 2026-12-22：改用 eventsAllOrgs()（所有單位），與活動列表一致——v29 拿掉單位切換鈕後，用 visibleEvents()（只目前單位）會把別單位活動的名單整組濾成空白。每場仍各自檢查權限、雲端 event_roster view 有 RLS 把關。
+  const evs=eventsAllOrgs(), ids=new Set(evs.map(e=>e.id));
   if(live) return (state.roster||[]).filter(r=>ids.has(r.event_id)).map(r=>({...r,id:r.registration_id}));
   return rosterForEvents(evs,state.registrations,state.contacts,who(),regionName);
 }
@@ -186,8 +187,8 @@ function canOpen(route){
   if(route==="import") return isAdmin()||hasPlatformPerm(who(),"import");
   if(route==="messages") return canUseMessages(who(),orgList());
   if(route==="contacts") return canBrowseMembers(viewer());
-  if(route==="checkin") return canCheckin(viewer())||visibleEvents().some(canCheckinOf);
-  if(route==="pending") return isAdmin()||visibleEvents().some(canReviewReg);
+  if(route==="checkin") return canCheckin(viewer())||eventsAllOrgs().some(canCheckinOf);
+  if(route==="pending") return isAdmin()||eventsAllOrgs().some(canReviewReg);
   return true;
 }
 // 右上角的單位切換：只有一個單位也顯示（讓人知道自己在哪個單位）；純志工沒有單位就藏起來
@@ -268,9 +269,9 @@ const MANUAL_HTML=encodeURI("/manual/2026-11-15_SW-II活動CRM操作手冊.html"
 function manualCaps(){
   if(isAdmin()) return null;
   const w=who(), orgs=orgList(), anyOrg=p=>orgs.some(o=>hasOrgPerm(w,o.id,p));
-  const caps={events:anyOrg("events"),roster:["roster","checkin","payments","events"].some(anyOrg)||visibleEvents().some(canRosterPageOf),
+  const caps={events:anyOrg("events"),roster:["roster","checkin","payments","events"].some(anyOrg)||eventsAllOrgs().some(canRosterPageOf),
     pay:anyOrg("payments"),checkin:canOpen("checkin"),assign:orgs.some(o=>canAssignIn(w,o.id)),
-    members:canOpen("contacts"),tags:canTags(),export:visibleEvents().some(canExportOf),messages:canOpen("messages"),weekly:canOpen("weekly"),import:canOpen("import")};
+    members:canOpen("contacts"),tags:canTags(),export:eventsAllOrgs().some(canExportOf),messages:canOpen("messages"),weekly:canOpen("weekly"),import:canOpen("import")};
   return Object.keys(caps).filter(k=>caps[k]);
 }
 function manualPage(){
@@ -701,7 +702,7 @@ function demoDecideReview(event,needed){
 }
 // 活動／課程管理右上角「匯出」：只列這一頁的類別，勾選一或多場（可依狀態、關鍵字篩選），合併成一個 CSV；多場時每列前面加名稱與日期
 function exportPicker(kind){
-  const K=KIND_LABELS[kind]||"免費活動", mine=visibleEvents().filter(e=>kindOf(e)===kind&&canExportOf(e));
+  const K=KIND_LABELS[kind]||"免費活動", mine=eventsAllOrgs().filter(e=>kindOf(e)===kind&&canExportOf(e));
   const states=[...new Set(mine.map(e=>eventState(e)))];
   const sel=(id,opts)=>`<select id="${id}">${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select>`;
   const rows=[...mine].sort((a,b)=>String(a.starts_at||"").localeCompare(String(b.starts_at||""))).map(e=>{
@@ -793,7 +794,7 @@ const REVIEW_PILLCLS={pending:"warn",accepted:"",waitlisted:"warn",rejected:"off
 const reviewOn=e=>Boolean(e)&&(e.signup_mode==="review"||e.waitlist_on);  // 這場活動要不要顯示審核／候補欄
 let reviewPick=new Set();  // 名單頁批次審核勾選
 function rosterPage(){
-  const id=query().get("event"), e=visibleEvents().find(x=>x.id===id);
+  const id=query().get("event"), e=eventsAllOrgs().find(x=>x.id===id);
   if(e&&!canRosterPageOf(e)) return `${pageHead("報名名單","這場活動只開放活動資訊，名單只有主辦單位與被指派的志工看得到。",`<a class="button secondary" href="#events">回活動管理</a>`)}`;
   if(!e) return `${pageHead("報名名單","找不到這場活動，可能已刪除。",`<a class="button secondary" href="#events">回免費活動管理</a>`)}`;
   if(rosterView.event!==id){ rosterView={event:id,q:"",status:"",pay:"",ans:"",review:""}; reviewPick=new Set(); }
@@ -1297,7 +1298,7 @@ async function revealNationalId(id){
 function isMultiSession(e){ return !!e && !!e.series_id && (state.events||[]).some(x=>x.series_id===e.series_id && x.id!==e.id); }
 
 function checkin(){
-  const mine=visibleEvents().filter(canCheckinOf);
+  const mine=eventsAllOrgs().filter(canCheckinOf);
   // 預設選第一場還沒封存的活動；結束的活動仍可選來看（唯讀）
   const eventId=query().get("event")||(mine.find(e=>!checkinArchived(e,new Date(),isMultiSession(e)))||mine[0])?.id; const event=mine.find(e=>e.id===eventId);
   const archived=event?checkinArchived(event,new Date(),isMultiSession(event)):false;
@@ -2720,8 +2721,13 @@ async function deleteEvent(data){
   }
   audit("刪除活動",e.title); persist(); closeModal(); location.hash="#"+KIND_ROUTES[kindOf(e)]; render(); toast(`已刪除${KIND_LABELS[kindOf(e)]}`);
 }
+let savingEvent=false; // 活動存檔防連按旗標：上一次存檔還沒跑完時擋掉第二次送出
 async function saveEvent(data){
+  if(savingEvent) return; // 防連按：多場次是逐筆寫入資料庫，存檔途中重送會把還沒拿到編號的新場次重複建立
   if(!multiOrgReady()) return toast(NOT_READY_MSG);
+  const saveBtn=$("#eventForm button:not([type])"); // 存檔鈕（表單內唯一沒有 type＝submit 的 button）
+  savingEvent=true; if(saveBtn){ saveBtn.disabled=true; saveBtn.dataset.saveLabel=saveBtn.textContent; saveBtn.textContent="儲存中…"; }
+  try{
   const iso=value=>value?new Date(value).toISOString():null;
   const before=state.events.find(e=>e.id===data.event_id);
   const org_id=orgList().some(o=>o.id===data.org_id)?data.org_id:eventOrg(before||{org_id:curOrg()});
@@ -2817,6 +2823,7 @@ async function saveEvent(data){
   // 在編輯表單把類型改成另一類時，跳到那一類的管理頁，才看得到剛存的這筆
   const home=KIND_ROUTES[shared.kind]; if(["events","courses"].includes(route())&&route()!==home) location.hash=home; else render();
   toast(`${K}已${data.event_id?"更新":"建立"}`);
+  } finally { savingEvent=false; if(saveBtn){ saveBtn.disabled=false; if(saveBtn.dataset.saveLabel!=null) saveBtn.textContent=saveBtn.dataset.saveLabel; } }
 }
 // 把方案編輯區的結果寫回 fee_plans：非 plans 模式＝清掉這組的方案；plans 模式＝新增/更新/刪除。
 // 回傳錯誤字串（live 寫入失敗）或 undefined。
