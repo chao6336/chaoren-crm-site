@@ -351,6 +351,22 @@ async function loadPublicEvent(){
   state={role:"public",eventsLoaded:true,region_id:null,regions:[],staff:[],events:data||[],contacts:[],registrations:[],campaigns:[],audit:[],fee_plans:plans.error?[]:plans.data||[]};
 }
 
+// 2026-12-22：分批抓到完。Supabase/PostgREST 一次最多回 1000 筆，報名數破千後
+// 直接 select("*") 會被默默截斷，排在 1000 之後的活動名單整組載不進來（名單顯示空白）。
+// 傳入「每次重建的查詢工廠」，用 .range() 一頁頁抓直到回傳不足一頁為止。
+// 需要穩定且唯一的排序（已在呼叫端用唯一欄位當最後一個 .order()），否則跨頁可能漏抓或重複。
+async function fetchAllRows(buildQuery){
+  const SIZE=1000; let from=0; const rows=[];
+  for(;;){
+    const { data, error } = await buildQuery().range(from, from+SIZE-1);
+    if(error) return { data: rows, error };
+    if(data&&data.length) rows.push(...data);
+    if(!data || data.length < SIZE) break;
+    from += SIZE;
+  }
+  return { data: rows, error: null };
+}
+
 async function loadLiveData(){
   const { data:{ session } } = await supabase.auth.getSession();
   if(!session){ if(IS_ADMIN&&route()==="messages") try{ sessionStorage.setItem("afterLogin","messages"); }catch{} location.hash="login"; return; }
@@ -359,10 +375,10 @@ async function loadLiveData(){
     // 用 * 讀：資料庫還沒加 permissions 欄位時也不會壞
     supabase.from("staff_profiles").select("*").eq("user_id",session.user.id).single(),
     supabase.from("regions").select("id,name").order("sort_order"),
-    supabase.from("events_with_counts").select("*").order("starts_at"),
-    supabase.from("contacts_safe").select("*").order("last_interaction_at",{ascending:false}),
-    supabase.from("registrations").select("*").order("registered_at",{ascending:false}),
-    supabase.from("event_roster").select("*"),
+    fetchAllRows(()=>supabase.from("events_with_counts").select("*").order("starts_at").order("id")),
+    fetchAllRows(()=>supabase.from("contacts_safe").select("*").order("last_interaction_at",{ascending:false}).order("id")),
+    fetchAllRows(()=>supabase.from("registrations").select("*").order("registered_at",{ascending:false}).order("id")),
+    fetchAllRows(()=>supabase.from("event_roster").select("*").order("registration_id")),
     supabase.from("message_campaigns").select("*").order("created_at",{ascending:false}),
     supabase.from("audit_log").select("created_at,actor_id,action,target_type,target_id").order("created_at",{ascending:false}).limit(50),
     // 多單位：資料庫還沒跑 2026-11-12_multi_org.sql 時這三個會回錯誤，畫面就當作只有晁人
@@ -371,7 +387,7 @@ async function loadLiveData(){
     supabase.from("event_staff").select("event_id,can_view_roster,can_checkin,expires_at").eq("user_id",session.user.id)
   ]);
   const staff = profile.data?.role === "admin" ? await supabase.from("staff_profiles").select("*") : {data:[]};
-  const sponsorships = canManageMoney(profile.data||{}) ? await supabase.from("sponsorships").select("*").order("created_at",{ascending:false}) : {data:[]};
+  const sponsorships = canManageMoney(profile.data||{}) ? await fetchAllRows(()=>supabase.from("sponsorships").select("*").order("created_at",{ascending:false}).order("id")) : {data:[]};
   const clickStats = profile.data?.role === "admin" ? await supabase.from("campaign_click_stats").select("*") : {data:[]};
   // 2026-11-22 修正：有「標籤管理」權限的工作人員也要讀標籤（原本只有總管理會讀，標籤頁顯示 0 個）
   const tagsOk = profile.data?.role === "admin" || (Array.isArray(profile.data?.platform_permissions) && profile.data.platform_permissions.includes("tags"));
