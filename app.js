@@ -1417,7 +1417,8 @@ let regMember=null; // {eventId, status:"checking"|"member"|"guest", name, regis
 const STAFF_ROLES=["admin","event_staff","region_lead","accountant"];
 // 同名多場次的勾選清單：已報名、截止或額滿的場次不能勾
 function sessionPicker(sessions,mine=new Set()){
-  return `<div class="field full"><label>選擇場次 *（可複選）</label>${sessions.map(s=>{const st=eventState(s),done=mine.has(s.id);return `<label class="session-option"><input type="checkbox" name="session" value="${s.id}" data-action="plan-pick" ${st!=="報名中"||done?"disabled":""}><span>${s.session_name?`<strong>${escapeHtml(s.session_name)}</strong><br>`:""}${fmtDate(s.starts_at)}・${escapeHtml(s.location||"")}</span><small class="muted">${done?"已報名":st}</small></label>`}).join("")}</div>`;
+  const single=sessions.some(s=>s.single_session_pick);  // 多場次「只能選一場」：場次選單改用 radio 單選
+  return `<div class="field full"><label>選擇場次 *（${single?"擇一":"可複選"}）</label>${sessions.map(s=>{const st=eventState(s),done=mine.has(s.id);return `<label class="session-option"><input type="${single?"radio":"checkbox"}" name="session" value="${s.id}" data-action="plan-pick" ${st!=="報名中"||done?"disabled":""}><span>${s.session_name?`<strong>${escapeHtml(s.session_name)}</strong><br>`:""}${fmtDate(s.starts_at)}・${escapeHtml(s.location||"")}</span><small class="muted">${done?"已報名":st}</small></label>`}).join("")}</div>`;
 }
 // 方案是否額滿（demo 無 sold_out 欄位時用報名數即時算；學員公開 view 會帶 sold_out）
 function planSoldOut(p){
@@ -2562,6 +2563,7 @@ function eventForm(id,newKind){
     <div class="field full"><label>顯示設定</label>
       <label style="display:block;margin-top:4px"><input type="checkbox" name="unlisted" ${e.unlisted?"checked":""}> 不公開（不列在學員端活動清單，仍可用報名連結／QR 報名）</label>
       <label style="display:block;margin-top:8px"><input type="checkbox" name="hide_sessions" ${e.hide_sessions?"checked":""}> 隱藏場次選單（報名頁不顯示場次選單，學員直接報名這個連結的場次）</label>
+      ${rows.length>1?`<label style="display:block;margin-top:8px"><input type="checkbox" name="single_session_pick" ${e.single_session_pick?"checked":""}> 這個活動報名只能選一場（場次選單改成單選，不能複選）</label>`:""}
     </div>
     <div class="field full"><label>報到設定（會員報到專區・第4區）</label>
       <label style="display:block;margin-top:4px"><input type="checkbox" name="checkin_enabled" ${e.checkin_enabled?"checked":""}> 開放「會員報到專區」自助報到（這堂課會出現在報到專區，會員 LINE 一鍵登入後點確認即完成報到，不用先報名）</label>
@@ -2765,6 +2767,7 @@ async function saveEvent(data){
   // 顯示設定（第1區B）：不公開＝不列在學員清單仍可連結報名；隱藏場次選單＝報名頁不顯示場次選單
   const unlisted=!!document.querySelector("#eventForm [name=unlisted]")?.checked;
   const hideSessions=!!document.querySelector("#eventForm [name=hide_sessions]")?.checked;
+  const singleSessionPick=!!document.querySelector("#eventForm [name=single_session_pick]")?.checked;
   // 報到專區（第4區）：是否報到課程、自訂報到時段、開放對象（全體／指定標籤）
   const checkinEnabled=!!document.querySelector("#eventForm [name=checkin_enabled]")?.checked;
   const checkinOpensAt=iso(data.checkin_opens_at), checkinClosesAt=iso(data.checkin_closes_at);
@@ -2772,7 +2775,7 @@ async function saveEvent(data){
   const checkinAudienceMode=document.querySelector("#eventForm [name=checkin_audience]:checked")?.value;
   const checkinTags=checkinAudienceMode==="tags"?[...document.querySelectorAll("#eventForm [name=checkin_tag]:checked")].map(x=>x.value):[];
   const checkinAudience=checkinTags.length?checkinTags:null;
-  const shared={org_id,visibility,shared_org_ids,title:data.title.trim(),theme:data.theme||"",registration_deadline:iso(data.registration_deadline),location:data.location?.trim()||null,fee_mode:feeMode,fee_amount,fee_note,signup_mode:signupMode,waitlist_on:waitlistOn,cancel_needs_review:cancelNeedsReview,unlisted,hide_sessions:hideSessions,done_message:cleanDoneMessage(data.done_message),checkin_enabled:checkinEnabled,checkin_opens_at:checkinOpensAt,checkin_closes_at:checkinClosesAt,checkin_audience_tags:checkinAudience,status:data.status,kind:data.kind==="course"?"course":"event"};
+  const shared={org_id,visibility,shared_org_ids,title:data.title.trim(),theme:data.theme||"",registration_deadline:iso(data.registration_deadline),location:data.location?.trim()||null,fee_mode:feeMode,fee_amount,fee_note,signup_mode:signupMode,waitlist_on:waitlistOn,cancel_needs_review:cancelNeedsReview,unlisted,hide_sessions:hideSessions,single_session_pick:singleSessionPick,done_message:cleanDoneMessage(data.done_message),checkin_enabled:checkinEnabled,checkin_opens_at:checkinOpensAt,checkin_closes_at:checkinClosesAt,checkin_audience_tags:checkinAudience,status:data.status,kind:data.kind==="course"?"course":"event"};
   if(feeMode==="plans"&&!readPlansEditor().length) return toast("多種費用方案：請至少新增一個方案，或改回單一費用／免費");
   // 活動 DM／須知圖片（第1區C，最多 8 張）：保留沒被勾「移除」的舊圖，加上新上傳的，取前 8 張；第一張當主圖（image_url）。
   const prevImages=eventImages(before||{});
