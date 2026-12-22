@@ -2535,17 +2535,25 @@ function eventOrgFields(e){
     <input type="hidden" name="visibility" value="${vis}"><!-- 2026-11-22 louis趙：拿掉「共享給其他單位」欄位；保留原本的值 -->
     <div class="field full" data-shared-box hidden><label>指定分享給</label>${orgList().map(o=>`<label data-shared-org="${o.id}" ${o.id===org?"hidden":""}><input type="checkbox" name="shared_org" value="${o.id}" ${shared.includes(o.id)?"checked":""}> ${escapeHtml(o.name)}</label>`).join("　")}<br><small class="muted">分享出去的單位只看得到活動資訊；報名名單只有主辦單位與被指派的志工看得到。</small></div>`;
 }
+// 活動 DM 新上傳圖片的暫存清單（{file,mr}）：累加、可排序、可移除，不被瀏覽器檔案框「重選即覆蓋」限制影響。表單開啟時重置。
+let eventNewImgs=[];
+function renderEventImgPreview(){
+  const box=$("#eventImagesPreview"); if(!box) return;
+  const n=eventNewImgs.length;
+  box.innerHTML=eventNewImgs.map((x,i)=>`<div class="img-current"><img alt="預覽" src="${URL.createObjectURL(x.file)}"><div class="img-reorder" style="display:flex;gap:4px;margin-top:4px"><button type="button" class="secondary" style="padding:2px 10px" data-action="img-up" data-idx="${i}" ${i===0?"disabled":""}>↑ 上移</button><button type="button" class="secondary" style="padding:2px 10px" data-action="img-down" data-idx="${i}" ${i===n-1?"disabled":""}>↓ 下移</button><button type="button" class="secondary" style="padding:2px 10px" data-action="img-del" data-idx="${i}">移除</button></div><label><input type="checkbox" name="new_must_read" value="${i}" ${x.mr?"checked":""}> 設為必讀（報名前要點開看過並同意）</label></div>`).join("");
+}
 function eventForm(id,newKind){
   const e=id?state.events.find(x=>x.id===id):{fee_note:"免費",status:"published",kind:newKind==="course"?"course":"event",org_id:curOrg(),visibility:"org",shared_org_ids:[]}; if(!e)return;
   if(!canEvents(e))return toast("只有這個單位的管理者與活動管理者可以編輯活動");
   const v=key=>escapeHtml(e[key]??""), rows=id?seriesOf(state.events,e):[e], K=KIND_LABELS[kindOf(e)];
   const checkinTagIds=Array.isArray(e.checkin_audience_tags)?e.checkin_audience_tags.map(String):[]; // 報到專區開放對象（標籤 id）
   const siteBase=(config.siteUrl||"https://crm.sw-ii.com").replace(/\/+$/,""); // 自訂連結預覽用的網站網址
+  eventNewImgs=[]; // 每次開表單清空新圖暫存
   modal(`<h2>${id?"編輯":"建立"}${K}</h2><form id="eventForm"><input type="hidden" name="event_id" value="${id||""}"><input type="hidden" name="removed_sessions" value=""><div class="form-grid">
     <input type="hidden" name="kind" value="${kindOf(e)}"><!-- 類型由所在頁面（活動／課程）決定，不讓使用者改 -->
     <div class="field full"><label>名稱 *</label><input name="title" required maxlength="120" value="${v("title")}"></div>
     <div class="field full"><label>說明</label><textarea name="theme" maxlength="1000">${v("theme")}</textarea></div>
-    <div class="field full"><label>活動 DM／須知圖片（選填，最多 8 張，JPG／PNG／WebP；會公開顯示在報名頁，請不要放含學員個資的圖片）</label>${eventImages(e).filter(safeDmUrl).map(u=>`<div class="img-current"><img src="${escapeHtml(u)}" alt="目前的圖片"><label><input type="checkbox" name="remove_image" value="${escapeHtml(u)}"> 移除這張</label><label><input type="checkbox" name="must_read_image" value="${escapeHtml(u)}" ${mustReadUrls(e).includes(u)?"checked":""}> 設為必讀（報名前要點開看過並同意）</label></div>`).join("")}<input type="file" id="eventImages" accept="image/jpeg,image/png,image/webp" multiple><div id="eventImagesPreview" class="img-preview-row"></div><small class="muted">最多 8 張；超過的會略過。第一張是主圖（分享時顯示）。勾「必讀」的圖，學員報名前要點開看過並勾同意才能完成報名。想換圖就勾「移除」舊圖再上傳。</small></div>
+    <div class="field full"><label>活動 DM／須知圖片（選填，最多 8 張，JPG／PNG／WebP；會公開顯示在報名頁，請不要放含學員個資的圖片）</label>${eventImages(e).filter(safeDmUrl).map(u=>`<div class="img-current"><img src="${escapeHtml(u)}" alt="目前的圖片"><label><input type="checkbox" name="remove_image" value="${escapeHtml(u)}"> 移除這張</label><label><input type="checkbox" name="must_read_image" value="${escapeHtml(u)}" ${mustReadUrls(e).includes(u)?"checked":""}> 設為必讀（報名前要點開看過並同意）</label></div>`).join("")}<input type="file" id="eventImages" accept="image/jpeg,image/png,image/webp" multiple><div id="eventImagesPreview" class="img-preview-row"></div><small class="muted">最多 8 張；可以一次選多張、或分次一張張加（新加的不會蓋掉前面的）。用每張下方的「↑ 上移／↓ 下移」排順序，排第一張的是主圖（分享時顯示）；按「移除」拿掉不要的。勾「必讀」的圖，學員報名前要點開看過並勾同意才能完成報名。想換舊圖就勾它的「移除這張」再上傳新的。</small></div>
     <div class="field full"><label>場次</label><div id="sessionRows">${rows.map(sessionRow).join("")}</div><div class="actions"><button type="button" class="secondary" data-action="add-session">＋ 新增場次</button></div><small class="muted">只有一場就不用填場次名稱。兩場以上會共用一張報名 QR，學員報名時勾選要參加哪幾場；每場各自計算名額、各自報到。</small></div>
     <div class="field"><label>報名截止（選填，留空＝不設截止）</label><input name="registration_deadline" type="datetime-local" value="${toLocalInput(e.registration_deadline)}"></div>
     <div class="field"><label>地點（選填）</label><input name="location" value="${v("location")}"></div>
@@ -2782,8 +2790,8 @@ async function saveEvent(data){
   const removedUrls=[...document.querySelectorAll("#eventForm [name=remove_image]:checked")].map(x=>x.value);
   let images=prevImages.filter(u=>!removedUrls.includes(u));
   const keepMustRead=[...document.querySelectorAll("#eventForm [name=must_read_image]:checked")].map(x=>x.value);
-  const newMustReadIdx=new Set([...document.querySelectorAll("#eventForm [name=new_must_read]:checked")].map(x=>Number(x.value)));
-  const newFiles=[...($("#eventImages")?.files||[])];
+  const newFiles=eventNewImgs.map(x=>x.file); // 用暫存清單（累加＋排序後的順序），不再讀瀏覽器檔案框
+  const newMustReadIdx=new Set(eventNewImgs.map((x,i)=>x.mr?i:-1).filter(i=>i>=0));
   const newMustRead=[];
   for(let i=0;i<newFiles.length;i++){ if(images.length>=8) break; const up=await uploadCampaignImage(newFiles[i],"event-images"); if(up.error) return toast(up.error); images.push(up.url); if(newMustReadIdx.has(i)) newMustRead.push(up.url); }
   images=images.slice(0,8);
@@ -3148,6 +3156,8 @@ async function onClick(event){
   if(action==="edit-event"){ event.preventDefault(); return eventForm(btn.dataset.id,btn.dataset.kind); }
   if(action==="manual-print"){ const f=$("#manualFrame"); try{ f.contentWindow.focus(); f.contentWindow.print(); }catch{ window.open(f.src,"_blank","noopener"); } return; }
   if(action==="add-session") return addSessionRow();
+  if(action==="img-up"||action==="img-down"){ const i=Number(btn.dataset.idx), j=action==="img-up"?i-1:i+1; if(j<0||j>=eventNewImgs.length) return; [eventNewImgs[i],eventNewImgs[j]]=[eventNewImgs[j],eventNewImgs[i]]; return renderEventImgPreview(); }
+  if(action==="img-del"){ eventNewImgs.splice(Number(btn.dataset.idx),1); return renderEventImgPreview(); }
   if(action==="fee-mode") return syncFeeMode();
   if(action==="plan-pick") return updateFeeDue(btn);
   if(action==="add-plan"){ const box=$("#planRows"); box.insertAdjacentHTML("beforeend",feePlanRow({},currentSessionRows())); return box.lastElementChild.querySelector("[data-p=name]").focus(); }
@@ -3330,7 +3340,8 @@ document.addEventListener("change",event=>{
   if(event.target.dataset?.q==="type"){ const box=event.target.closest(".question-row")?.querySelector("[data-q-options]"); if(box) box.hidden=!["single","multi"].includes(event.target.value); }
   if(event.target.closest?.("#questionRows")) refreshWhenRows();
   if(event.target.form?.id==="eventForm"&&["visibility","org_id"].includes(event.target.name)){ const f=event.target.form, box=f.querySelector("[data-shared-box]"); box.hidden=f.elements.visibility.value!=="selected"; box.querySelectorAll("[data-shared-org]").forEach(l=>{ l.hidden=l.dataset.sharedOrg===f.elements.org_id.value; if(l.hidden) l.querySelector("input").checked=false; }); return; }
-  if(event.target.id==="eventImages"){ const box=$("#eventImagesPreview"); if(box){ const files=[...(event.target.files||[])].slice(0,8); box.innerHTML=files.map((f,i)=>`<div class="img-current"><img alt="預覽" src="${URL.createObjectURL(f)}"><label><input type="checkbox" name="new_must_read" value="${i}"> 設為必讀</label></div>`).join(""); } return; }
+  if(event.target.id==="eventImages"){ const keptOld=[...document.querySelectorAll("#eventForm [name=remove_image]")].filter(x=>!x.checked).length; const room=Math.max(0,8-keptOld-eventNewImgs.length); const picked=[...(event.target.files||[])]; const add=picked.slice(0,room); eventNewImgs.push(...add.map(f=>({file:f,mr:false}))); event.target.value=""; renderEventImgPreview(); if(picked.length>add.length) toast("最多 8 張，超過的沒有加入"); return; }
+  if(event.target.name==="new_must_read"){ const i=Number(event.target.value); if(eventNewImgs[i]) eventNewImgs[i].mr=event.target.checked; return; }
   if(event.target.id==="campaignImage"){ const f=event.target.files?.[0], img=$("#campaignImagePreview"); if(img){ img.hidden=!f; if(f) img.src=URL.createObjectURL(f); } return; }
   if(event.target.dataset.pick){ event.target.checked?campaignPick.add(event.target.dataset.pick):campaignPick.delete(event.target.dataset.pick); return updateAudienceCount(); }
   if(event.target.id==="pickRegion") return renderPickList();
