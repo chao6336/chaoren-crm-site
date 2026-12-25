@@ -2131,8 +2131,8 @@ async function doSelfCheckin(eventId,btn){
   if(data.code==="NOT_MEMBER"){ area.innerHTML=signupForm(data,"checkinarea"); return; }
   if(data.error){ toast(data.error); if(btn){ btn.disabled=false; btn.textContent="確認報到"; } loadCheckinArea(); return; }
   const on=data.online, onOk=on&&on.url&&/^https?:\/\//i.test(on.url); // 報到後線上課程連結：只接受 http/https，擋掉 javascript: 之類
-  const onlineHtml=onOk?`<div class="online-join" style="margin-top:14px">${on.welcome?`<p style="font-weight:600;margin:0 0 8px">${escapeHtml(on.welcome)}</p>`:""}<a class="button" style="margin:2px 0 6px" href="${escapeHtml(on.url)}" target="_blank" rel="noopener">📹 點此進入 線上課程</a>${on.meeting_id?`<p class="muted" style="margin:8px 0 2px">會議 ID：${escapeHtml(on.meeting_id)}</p>`:""}${on.passcode?`<p class="muted" style="margin:0">密碼：${escapeHtml(on.passcode)}</p>`:""}</div>`:"";
-  area.innerHTML=`<article class="card result-card ok"><div class="result-icon" aria-hidden="true">✓</div><h1>${data.already?"你已經報到過了":"報到成功"}</h1><p class="result-name">${escapeHtml(data.name)}${data.region?`・${escapeHtml(data.region)}`:""}</p><p>${escapeHtml(data.eventTitle)}</p>${data.checkedInAt?`<p class="muted">報到時間 ${fmtDate(data.checkedInAt)}</p>`:""}${onlineHtml}<div class="actions" style="justify-content:center"><a class="button" href="#checkinarea">回報到專區</a><a class="button secondary" href="#myevents">看我的活動紀錄</a></div></article>`;
+  const onlineHtml=onOk?`<div class="online-join" style="margin-top:22px"><a class="button" style="display:inline-block;margin-bottom:16px;padding:16px 34px;font-size:1.15em;font-weight:700;background:#16a34a;border-color:#16a34a;color:#fff" href="${escapeHtml(on.url)}" target="_blank" rel="noopener">點此進入 線上課程</a>${on.meeting_id?`<p class="muted" style="margin:10px 0">會議 ID：${escapeHtml(on.meeting_id)}</p>`:""}${on.passcode?`<p class="muted" style="margin:10px 0">密碼：${escapeHtml(on.passcode)}</p>`:""}</div>`:"";
+  area.innerHTML=`<article class="card result-card ok"><div class="result-icon" aria-hidden="true">✓</div><h1>${data.already?"你已經報到過了":"報到成功"}</h1><p class="result-name">${escapeHtml(data.name)}${data.region?`・${escapeHtml(data.region)}`:""}</p><p>${escapeHtml(data.eventTitle)}</p>${data.checkedInAt?`<p class="muted">報到時間 ${fmtDate(data.checkedInAt)}</p>`:""}${onlineHtml}<div class="actions" style="justify-content:center;margin-top:24px;gap:14px"><a class="button" href="#checkinarea">回報到專區</a><a class="button secondary" href="#myevents">看我的活動紀錄</a></div></article>`;
 }
 
 function signupForm(data,next){
@@ -2575,7 +2575,6 @@ function eventForm(id,newKind){
     <div class="field"><label>報名截止（選填，留空＝不設截止）</label><input name="registration_deadline" type="datetime-local" value="${toLocalInput(e.registration_deadline)}"></div>
     <div class="field"><label>地點（選填）</label><input name="location" value="${v("location")}"></div>
     <div class="field full"><label>線上課程連結（報到成功後顯示給學員，選填）</label>
-      <input name="online_welcome" maxlength="60" placeholder="歡迎句，例如：歡迎參與心識複習課程" value="${v("online_welcome")}" style="margin-bottom:6px">
       <input name="online_url" type="url" maxlength="500" placeholder="線上課程連結，https:// 開頭（例：Zoom）" value="${v("online_url")}" style="margin-bottom:6px">
       <div class="actions"><input name="online_meeting_id" maxlength="60" placeholder="會議 ID（選填）" value="${v("online_meeting_id")}"><input name="online_passcode" maxlength="60" placeholder="密碼（選填）" value="${v("online_passcode")}"></div>
       <small class="muted">填了連結，學員在「報到專區」自助報到成功後，就會看到「點此進入線上課程」按鈕；只有報到的人看得到。留空＝不顯示。</small></div>
