@@ -2731,7 +2731,7 @@ function readFormEditor(){
 }
 function addSessionRow(){
   const box=$("#sessionRows"), last=[...box.children].at(-1), get=n=>last?.querySelector(`[name=${n}]`).value||"";
-  box.insertAdjacentHTML("beforeend",sessionRow({capacity:get("s_capacity")||24}));
+  box.insertAdjacentHTML("beforeend",sessionRow({capacity:get("s_capacity")})); // 名額沿用上一場；上一場空白＝新場也空白（不預設 24）
   // 新場次預設接在上一場之後：開始＝上一場結束（沒填結束就同一時間），方便只改時間
   const row=box.lastElementChild; row.querySelector("[name=s_start]").value=get("s_end")||get("s_start");
   row.querySelector("[name=s_name]").focus();
@@ -3320,6 +3320,25 @@ function chooseCheckinEvent(id){
 document.addEventListener("focusin",event=>{ if(event.target.id==="eventSwitchSearch"){ checkinPick.active=Math.max(checkinPick.items.findIndex(x=>x.id===checkinPick.current),0); event.target.value=""; renderCheckinPick(); } });
 document.addEventListener("focusout",event=>{ if(event.target.id==="eventSwitchSearch") closeCheckinPick(); });
 document.addEventListener("mousedown",event=>{ if(event.target.closest?.("#eventSwitchList")) event.preventDefault(); });
+// 日期時間欄位支援「貼上／打字自動填」：貼或打「2026-12-25 20:30」「2026/12/25 下午8:30」「12/25 20:30」都能解析，省得一格一格點選擇器
+function parsePastedDateTime(text){
+  let s=String(text||"").trim(); if(!s) return null;
+  const pm=/下午|PM/i.test(s), am=/上午|AM/i.test(s);
+  s=s.replace(/上午|下午|AM|PM/ig," ").replace(/[年月]/g,"-").replace(/日/g," ").replace(/[\/.]/g,"-").replace(/\s+/g," ").trim();
+  let m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/); // 完整年-月-日
+  if(!m){ const mt=s.match(/(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/); if(mt){ m=[mt[0],String(new Date().getFullYear()),mt[1],mt[2],mt[3],mt[4]]; } } // 沒年份＝今年
+  if(!m) return null;
+  const Y=+m[1], Mo=+m[2], D=+m[3]; let hh=m[4]!=null?+m[4]:0; const mi=m[5]!=null?+m[5]:0;
+  if(Mo<1||Mo>12||D<1||D>31||hh>23||mi>59) return null;
+  if(pm&&hh<12) hh+=12; if(am&&hh===12) hh=0;
+  const p=n=>String(n).padStart(2,"0");
+  return `${Y}-${p(Mo)}-${p(D)}T${p(hh)}:${p(mi)}`;
+}
+document.addEventListener("paste",event=>{
+  const t=event.target; if(!(t instanceof HTMLInputElement)||t.type!=="datetime-local") return;
+  const txt=(event.clipboardData||window.clipboardData)?.getData("text"); const parsed=parsePastedDateTime(txt);
+  if(parsed){ event.preventDefault(); t.value=parsed; t.dispatchEvent(new Event("change",{bubbles:true})); toast("已填入 "+parsed.replace("T"," ")); }
+});
 document.addEventListener("keydown",event=>{
   if(event.target.id!=="eventSwitchSearch"||event.isComposing||event.keyCode===229) return; // 注音選字時按 Enter 不算選活動
   const found=checkinPickMatches();
