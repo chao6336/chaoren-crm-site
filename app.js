@@ -1945,7 +1945,7 @@ function demoMemberApi(action,payload){
     if(!reg){ reg={id:crypto.randomUUID(),event_id:event.id,contact_id:me.id,payment_status:"pending",source:"self-checkin",registered_at:new Date().toISOString()}; state.registrations.push(reg); event.registration_count=(event.registration_count||0)+1; }
     else if(reg.attendance_status==="attended"&&!reg.cancelled_at) already=true;
     if(!already){ Object.assign(reg,{attendance_status:"attended",cancelled_at:null,checked_in_at:new Date().toISOString()}); registerFeeDemo(reg); me.last_interaction_at=new Date().toISOString(); me.tags=eventTagsAfterCheckin(me.tags||[],eventTagName(event),true); }
-    persist(); return {ok:true,already,checkedInAt:reg.checked_in_at,name:me.name,eventTitle:event.title,region:me.region_id?regionName(me.region_id):null};
+    persist(); return {ok:true,already,checkedInAt:reg.checked_in_at,name:me.name,eventTitle:event.title,region:me.region_id?regionName(me.region_id):null,online:event.online_url?{url:event.online_url,welcome:event.online_welcome||"",meeting_id:event.online_meeting_id||"",passcode:event.online_passcode||""}:null};
   }
 }
 // 展示版的會員報名（含問卷與家人）：規則同 member 函式＋資料庫 member_register_form
@@ -2130,7 +2130,9 @@ async function doSelfCheckin(eventId,btn){
   const area=$("#studentArea"); if(!area)return;
   if(data.code==="NOT_MEMBER"){ area.innerHTML=signupForm(data,"checkinarea"); return; }
   if(data.error){ toast(data.error); if(btn){ btn.disabled=false; btn.textContent="確認報到"; } loadCheckinArea(); return; }
-  area.innerHTML=`<article class="card result-card ok"><div class="result-icon" aria-hidden="true">✓</div><h1>${data.already?"你已經報到過了":"報到成功"}</h1><p class="result-name">${escapeHtml(data.name)}${data.region?`・${escapeHtml(data.region)}`:""}</p><p>${escapeHtml(data.eventTitle)}</p>${data.checkedInAt?`<p class="muted">報到時間 ${fmtDate(data.checkedInAt)}</p>`:""}<div class="actions" style="justify-content:center"><a class="button" href="#checkinarea">回報到專區</a><a class="button secondary" href="#myevents">看我的活動紀錄</a></div></article>`;
+  const on=data.online, onOk=on&&on.url&&/^https?:\/\//i.test(on.url); // 報到後線上課程連結：只接受 http/https，擋掉 javascript: 之類
+  const onlineHtml=onOk?`<div class="online-join" style="margin-top:14px">${on.welcome?`<p style="font-weight:600;margin:0 0 8px">${escapeHtml(on.welcome)}</p>`:""}<a class="button" style="margin:2px 0 6px" href="${escapeHtml(on.url)}" target="_blank" rel="noopener">📹 點此進入 線上課程</a>${on.meeting_id?`<p class="muted" style="margin:8px 0 2px">會議 ID：${escapeHtml(on.meeting_id)}</p>`:""}${on.passcode?`<p class="muted" style="margin:0">密碼：${escapeHtml(on.passcode)}</p>`:""}</div>`:"";
+  area.innerHTML=`<article class="card result-card ok"><div class="result-icon" aria-hidden="true">✓</div><h1>${data.already?"你已經報到過了":"報到成功"}</h1><p class="result-name">${escapeHtml(data.name)}${data.region?`・${escapeHtml(data.region)}`:""}</p><p>${escapeHtml(data.eventTitle)}</p>${data.checkedInAt?`<p class="muted">報到時間 ${fmtDate(data.checkedInAt)}</p>`:""}${onlineHtml}<div class="actions" style="justify-content:center"><a class="button" href="#checkinarea">回報到專區</a><a class="button secondary" href="#myevents">看我的活動紀錄</a></div></article>`;
 }
 
 function signupForm(data,next){
@@ -2572,6 +2574,11 @@ function eventForm(id,newKind){
     <div class="field full"><label>場次</label><div id="sessionRows">${rows.map(sessionRow).join("")}</div><div class="actions"><button type="button" class="secondary" data-action="add-session">＋ 新增場次</button></div><small class="muted">只有一場就不用填場次名稱。兩場以上會共用一張報名 QR，學員報名時勾選要參加哪幾場；每場各自計算名額、各自報到。</small></div>
     <div class="field"><label>報名截止（選填，留空＝不設截止）</label><input name="registration_deadline" type="datetime-local" value="${toLocalInput(e.registration_deadline)}"></div>
     <div class="field"><label>地點（選填）</label><input name="location" value="${v("location")}"></div>
+    <div class="field full"><label>線上課程連結（報到成功後顯示給學員，選填）</label>
+      <input name="online_welcome" maxlength="60" placeholder="歡迎句，例如：歡迎參與心識複習課程" value="${v("online_welcome")}" style="margin-bottom:6px">
+      <input name="online_url" type="url" maxlength="500" placeholder="線上課程連結，https:// 開頭（例：Zoom）" value="${v("online_url")}" style="margin-bottom:6px">
+      <div class="actions"><input name="online_meeting_id" maxlength="60" placeholder="會議 ID（選填）" value="${v("online_meeting_id")}"><input name="online_passcode" maxlength="60" placeholder="密碼（選填）" value="${v("online_passcode")}"></div>
+      <small class="muted">填了連結，學員在「報到專區」自助報到成功後，就會看到「點此進入線上課程」按鈕；只有報到的人看得到。留空＝不顯示。</small></div>
     ${rows.length>1?"":`<div class="field full"><label>自訂報名連結代稱（選填）</label>
       <input name="share_slug" maxlength="50" value="${v("share_slug")}" placeholder="2026-qingming" autocapitalize="off" autocomplete="off" spellcheck="false" data-base="${escapeHtml(siteBase)}">
       <small class="muted">只能用小寫英文、數字、減號，例如 <code>2026-qingming</code>。留空＝用系統預設的長連結。原本的長連結永遠有效。</small>
@@ -2798,7 +2805,10 @@ async function saveEvent(data){
   const checkinAudienceMode=document.querySelector("#eventForm [name=checkin_audience]:checked")?.value;
   const checkinTags=checkinAudienceMode==="tags"?[...document.querySelectorAll("#eventForm [name=checkin_tag]:checked")].map(x=>x.value):[];
   const checkinAudience=checkinTags.length?checkinTags:null;
-  const shared={org_id,visibility,shared_org_ids,title:data.title.trim(),theme:data.theme||"",registration_deadline:iso(data.registration_deadline),location:data.location?.trim()||null,fee_mode:feeMode,fee_amount,fee_note,signup_mode:signupMode,waitlist_on:waitlistOn,cancel_needs_review:cancelNeedsReview,unlisted,hide_sessions:hideSessions,single_session_pick:singleSessionPick,done_message:cleanDoneMessage(data.done_message),checkin_enabled:checkinEnabled,checkin_opens_at:checkinOpensAt,checkin_closes_at:checkinClosesAt,checkin_audience_tags:checkinAudience,status:data.status,kind:data.kind==="course"?"course":"event"};
+  // 線上課程連結（報到成功後顯示）：連結要 http/https，其餘（歡迎句／會議ID／密碼）選填
+  const onlineUrl=data.online_url?.trim()||null;
+  if(onlineUrl&&!/^https?:\/\//i.test(onlineUrl)) return toast("線上課程連結要用 http:// 或 https:// 開頭");
+  const shared={org_id,visibility,shared_org_ids,title:data.title.trim(),theme:data.theme||"",registration_deadline:iso(data.registration_deadline),location:data.location?.trim()||null,fee_mode:feeMode,fee_amount,fee_note,signup_mode:signupMode,waitlist_on:waitlistOn,cancel_needs_review:cancelNeedsReview,unlisted,hide_sessions:hideSessions,single_session_pick:singleSessionPick,online_url:onlineUrl,online_welcome:data.online_welcome?.trim()||null,online_meeting_id:data.online_meeting_id?.trim()||null,online_passcode:data.online_passcode?.trim()||null,done_message:cleanDoneMessage(data.done_message),checkin_enabled:checkinEnabled,checkin_opens_at:checkinOpensAt,checkin_closes_at:checkinClosesAt,checkin_audience_tags:checkinAudience,status:data.status,kind:data.kind==="course"?"course":"event"};
   if(feeMode==="plans"&&!readPlansEditor().length) return toast("多種費用方案：請至少新增一個方案，或改回單一費用／免費");
   // 活動 DM／須知圖片（第1區C，最多 8 張）：保留沒被勾「移除」的舊圖，加上新上傳的，取前 8 張；第一張當主圖（image_url）。
   const prevImages=eventImages(before||{});
