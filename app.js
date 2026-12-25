@@ -2028,6 +2028,20 @@ async function saveProfile(form,data){
   if(res.error) return toast(res.error);
   closeModal(); toast("資料已更新"); loadMe();
 }
+// 同意接收訊息提醒：沒勾的人進會員中心時，每次開 App 跳一次小視窗；已同意不跳
+function maybeConsentNudge(){
+  try{ if(sessionStorage.getItem("swiiConsentNudged")==="1") return; sessionStorage.setItem("swiiConsentNudged","1"); }catch{}
+  modal(`<h2>要收到活動通知嗎？</h2><p class="muted">開啟後，有新的活動與課程我們會用 LINE 通知你，不錯過報名時間。你隨時可以在「修改資料」裡取消。</p><div class="actions" style="margin-top:16px;justify-content:flex-end"><button class="secondary" data-action="close-modal">下次再說</button><button data-action="consent-agree">好，我願意收通知</button></div>`);
+}
+// 一鍵同意：用會員現有資料＋marketing:true 存回（走和「修改資料」同一條 update_profile）；資料不全就改開修改資料讓他補
+async function consentAgree(btn){
+  const c=myProfile||{};
+  if(!c.name||!/^\+[1-9]\d{7,14}$/.test(c.phone||"")||!GENDERS.includes(c.gender)){ closeModal(); toast("請順便補一下基本資料，再開啟通知"); return profileForm(); }
+  if(btn){ btn.disabled=true; btn.textContent="處理中…"; }
+  const res=await memberApi("update_profile",{name:c.name,phone:c.phone,email:c.email||"",gender:c.gender,birth_date:c.birth_date||"",residence_city:c.residence_city||"",address:c.address||"",marketing:true}); if(res.pending) return;
+  if(res.error){ if(btn){ btn.disabled=false; btn.textContent="好，我願意收通知"; } return toast(res.error); }
+  closeModal(); toast("已開啟活動通知，謝謝你 🙏"); loadMe();
+}
 
 // ───── 登入選擇卡片（卡片式美編，LINE／手機／LINE 官方三種登入）─────
 const ICON_LOGIN_USER=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>`;
@@ -2078,6 +2092,7 @@ async function loadMe(){
     <section class="card student-card"><h2>近期活動推薦</h2>${(data.events||[]).length?`<ul class="student-list">${data.events.map(e=>item(eventLabel(e),`${fmtDate(e.starts_at)}・${escapeHtml(e.location||"")}・${escapeHtml(e.fee_note||"")}`,mine.has(e.id)?`<span class="pill">已報名</span>`:eventState(e)==="報名中"?`<a class="button" href="#register?event=${e.id}">報名</a>`:`<span class="pill off">${eventState(e)}</span>`)).join("")}</ul>`:`<p class="muted">近期沒有公開活動。</p>`}</section>
     <p style="text-align:center;margin:12px 0 0"><a href="#me">← 回會員中心</a></p>`;
   area.innerHTML=head+(route()==="myevents"?events:profile);
+  if(route()==="me"&&!c.marketing_consent) maybeConsentNudge(); // 沒勾同意接收訊息：每次開 App 提醒一次
 }
 
 async function runScan({quickJoin=false}={}){
@@ -3144,6 +3159,7 @@ async function onClick(event){
   if(action==="tagpick-toggle"){ const box=btn.closest("[data-tagpick]"), panel=box?.querySelector("[data-tagpick-panel]"); if(panel){ document.querySelectorAll("[data-tagpick-panel]").forEach(p=>{ if(p!==panel) p.hidden=true; }); panel.hidden=!panel.hidden; } return; }
   if(action==="close-modal") return closeModal();
   if(action==="edit-profile") return profileForm();
+  if(action==="consent-agree") return consentAgree(btn);
   if(action==="student-logout"){ await studentSignOut(); location.hash="#register"; return toast("已登出"); }
   if(action==="line-login-me"){ if(!lineReady()) return toast(LINE_NOT_READY); await liffReady; return lineLogin(); }
   if(action==="student-link") return studentLinkModal(btn.dataset.id);
