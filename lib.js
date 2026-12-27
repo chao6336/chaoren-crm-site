@@ -1237,11 +1237,11 @@ export function cleanForm(form = {}) {
     if (!src || !["single", "yesno"].includes(src.type) || !questionOptions(src).includes(q.when.is) || src.per !== q.per) delete q.when;
   });
   const familyMax = Math.max(0, Math.min(L.family, Math.floor(Number(form?.family_max) || 0)));
-  return { questions, family_max: familyMax, insurance: Boolean(form?.insurance), emergency: Boolean(form?.emergency) };
+  return { questions, family_max: familyMax, insurance: Boolean(form?.insurance), emergency: Boolean(form?.emergency), want_address: Boolean(form?.want_address) };
 }
 
 // 這場活動有沒有用到問卷或家庭報名（沒有就維持原本的一鍵報名）
-export const formEnabled = form => Boolean(form && ((form.questions || []).length || form.family_max > 0 || form.insurance || form.emergency));
+export const formEnabled = form => Boolean(form && ((form.questions || []).length || form.family_max > 0 || form.insurance || form.emergency || form.want_address));
 
 function emptyAnswer(v) { return v == null || (Array.isArray(v) ? !v.length : String(v).trim() === ""); }
 
@@ -1315,6 +1315,10 @@ export function checkRegistrantExtra(p = {}, form = {}, have = {}, today = new D
   if (form.insurance && !have.national_id && !nid) return { error: "請填寫身分證／護照號碼（活動投保用）" };
   if (birth && !have.birth_date) out.birth_date = birth;   // 已有就沿用、不覆蓋（投保只是確認）
   if (nid && !have.national_id) out.national_id = nid;
+  const addr = String(p.address || "").trim();
+  if (addr.length > 200) return { error: "地址請在 200 字以內" };
+  if (form.want_address && !have.address && !addr) return { error: "請填寫地址" };
+  if (addr && !have.address) out.address = addr;   // 只補空白、不覆蓋已有地址
   return { value: out };
 }
 
