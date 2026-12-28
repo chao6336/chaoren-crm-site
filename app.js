@@ -649,7 +649,13 @@ function pendingPage(){
   const p=pendingNow(), evOf=id=>state.events.find(e=>e.id===id)||{};
   const who2=r=>`${escapeHtml(r.name||"")} <small class="muted">${escapeHtml(r.member_no||"")}</small>`;
   const cancelItem=r=>`<li class="student-item"><div><strong>${escapeHtml(eventLabel(evOf(r.event_id)))}</strong><small>${who2(r)}・申請取消 ${r.cancel_requested_at?fmtDate(r.cancel_requested_at):""}</small></div><div class="actions" style="gap:6px"><button class="danger small" data-action="cancel-approve" data-id="${escapeHtml(regKey(r))}">核准取消</button><button class="secondary small" data-action="cancel-reject" data-id="${escapeHtml(regKey(r))}">駁回</button></div></li>`;
-  const editItem=r=>`<li class="student-item"><div><strong>${escapeHtml(eventLabel(evOf(r.event_id)))}</strong><small>${who2(r)}・修改報名資料 ${r.edited_at?fmtDate(r.edited_at):""}</small></div><div class="actions" style="gap:6px"><a class="secondary small" href="#roster?event=${encodeURIComponent(r.event_id)}">看名單</a><button class="small" data-action="edit-seen" data-id="${escapeHtml(regKey(r))}">標記已讀</button></div></li>`;
+  const editItem=r=>{
+    const ev=evOf(r.event_id), le=r.last_edit;
+    const by=le&&le.source==="staff"?`工作人員${le.actor&&le.actor!=="工作人員"?`（${escapeHtml(le.actor)}）`:""}代改`:"學員自行修改";
+    const rows=(ev&&le&&le.before&&le.before.answers)?answersDiffRows(ev,le.before.answers,r.answers):[];
+    const diff=rows.length?`<div style="margin-top:4px">${rows.map(c=>`<small class="muted" style="display:block">${escapeHtml(c.label)}：${escapeHtml(c.from)} → <strong>${escapeHtml(c.to)}</strong></small>`).join("")}</div>`:(le?"":`<small class="muted" style="display:block">（舊版修改，無法比對變更內容）</small>`);
+    return `<li class="student-item"><div><strong>${escapeHtml(eventLabel(ev))}</strong><small>${who2(r)}・${by} ${r.edited_at?fmtDate(r.edited_at):""}</small>${diff}</div><div class="actions" style="gap:6px"><a class="secondary small" href="#roster?event=${encodeURIComponent(r.event_id)}">看名單</a><button class="small" data-action="edit-seen" data-id="${escapeHtml(regKey(r))}">標記已讀</button></div></li>`;
+  };
   return `<h2>待處理 ${p.count?`<span class="pill warn">${p.count}</span>`:""}</h2>
     <section class="card"><h3>取消申請（${p.cancels.length}）</h3>${p.cancels.length?`<p class="muted">核准＝真的取消並釋出名額；駁回＝保留這筆報名。只有「取消需審核」的活動才會進這裡。</p><ul class="student-list">${p.cancels.map(cancelItem).join("")}</ul>`:`<p class="muted">沒有待審核的取消申請。</p>`}</section>
     <section class="card"><h3>修改報名資料（${p.edits.length}）</h3>${p.edits.length?`<p class="muted">學員改過報名資料，看過名單後可標記已讀。</p><ul class="student-list">${p.edits.map(editItem).join("")}</ul>`:`<p class="muted">沒有待確認的修改。</p>`}</section>`;
@@ -837,6 +843,7 @@ function rosterPage(){
   const rosterPhone=r=>{ const p=phoneOk()?state.contacts.find(x=>x.id===r.contact_id)?.phone:""; return p&&!String(p).includes("*")?displayPhone(p):(r.phone_last3||"---"); };
   // 審核／候補（B08-09）：這場要顯示審核欄嗎、我能不能審
   const rv=reviewOn(e), canRev=canReviewReg(e), regIdOf=r=>r.registration_id||r.id;
+  const canEdit=canReviewReg(e)&&hasForm;  // 代為編輯報名答案：名單/活動管理或被指派看名單者（後端 admin_update_registration 再把關）
   const reviewCell=r=>{ const s=r.review_status;
     const pill=s?`<span class="pill ${REVIEW_PILLCLS[s]}">${REVIEW_LABELS[s]}</span>`:`<span class="muted">—</span>`;
     const note=r.review_note?`<br><small class="muted">備註：${escapeHtml(r.review_note)}</small>`:"";
@@ -847,7 +854,7 @@ function rosterPage(){
   const row=r=>{ const st=rosterStatusOf(r);
     return `<tr data-roster-row data-status="${st}" data-review="${escapeHtml(r.review_status||"")}" data-pay="${escapeHtml(r.payment_status||"pending")}" data-search="${escapeHtml([r.name,r.member_no,r.phone_last3,r.region_name].join(" ").toLowerCase())}">
       ${rv?pickCell(r):""}
-      <td><strong>${escapeHtml(r.name)}</strong> <span class="muted">${escapeHtml(r.member_no||"")}</span>${famTag(r)}</td><td>${escapeHtml(r.region_name||"未分區")}</td><td>${escapeHtml(rosterPhone(r))}</td>
+      <td><strong>${escapeHtml(r.name)}</strong> <span class="muted">${escapeHtml(r.member_no||"")}</span>${famTag(r)}${canEdit&&!r.cancelled_at?`<br><button class="secondary small" data-action="reg-edit-staff" data-id="${escapeHtml(regIdOf(r))}" data-event="${id}">編輯答案</button>`:""}</td><td>${escapeHtml(r.region_name||"未分區")}</td><td>${escapeHtml(rosterPhone(r))}</td>
       <td><span class="pill${st==="cancelled"?" off":""}">${ROSTER_STATUS[st]}</span>${r.cancel_requested_at&&!r.cancelled_at?` <span class="pill warn">取消待審</span>`:""}${r.source==="walk-in"?` <small class="muted">現場報名</small>`:""}<br><small class="muted">${when(r)}</small></td>
       ${rv?reviewCell(r):""}
       ${free?"":`<td>${payLabel(r)}${feeModeOf(e)==="plans"&&!r.cancelled_at&&(r.fee_plan_name||r.amount!=null)?`<br><small class="muted">${escapeHtml(r.fee_plan_name||"")}${r.amount!=null?` 應繳 ${amountText(r.amount)}`:""}</small>`:""}</td>
@@ -1659,15 +1666,48 @@ function removeFamilyCard(btn){
   const add=block.querySelector("[data-action=add-family]"); if(add) add.hidden=false;
   refreshConditional(block);
 }
-// 修改報名時，算出問卷答案「舊 → 新」的變更清單（給二次確認用）
-function regEditDiff(event,m,payload){
-  const form=cleanForm(event.form||{}), out=[], oldA=m?.answers||{}, newA=payload?.answers||{};
-  for(const q of form.questions){ const o=answerText(oldA[q.id]), n=answerText(newA[q.id]); if(o!==n) out.push({label:q.label,from:o||"（空白）",to:n||"（空白）"}); }
+// 問卷答案「舊 → 新」的變更清單（學員二次確認、後台顯示改了哪裡、工作人員代改都用）
+function answersDiffRows(event,oldA,newA){
+  const form=cleanForm(event?.form||{}), out=[], o=oldA||{}, n=newA||{};
+  for(const q of (form.questions||[])){ const a=answerText(o[q.id]), b=answerText(n[q.id]); if(a!==b) out.push({label:q.label,from:a||"（空白）",to:b||"（空白）"}); }
   return out;
 }
+function regEditDiff(event,m,payload){ return answersDiffRows(event,m?.answers,payload?.answers); }
 function regEditConfirm(changes){
   const rows=changes.map(c=>`<div class="kpi-line"><span>${escapeHtml(c.label)}</span><strong>${escapeHtml(c.from)} → ${escapeHtml(c.to)}</strong></div>`).join("");
   modal(`<h2>確認修改報名資料</h2><p>你更改了以下資料，確定要修改嗎？</p>${rows}<div class="actions" style="margin-top:16px"><button data-action="confirm-reg-edit">確定修改</button><button class="secondary" data-action="close-modal">再檢查一下</button></div>`);
+}
+// ───── 工作人員代為編輯報名答案（功能 C2）─────
+// 名單頁「編輯答案」：跳出問卷表單、預帶現值，只改問卷答案（不碰付款/繳費）。後端 admin_update_registration 再把關權限。
+function regEditStaffForm(regId,eventId){
+  const e=eventsAllOrgs().find(x=>x.id===eventId); if(!e) return toast("找不到活動");
+  const r=roster().find(x=>(x.registration_id||x.id)===regId); if(!r) return toast("找不到這筆報名");
+  if(r.cancelled_at) return toast("這筆報名已取消，無法編輯");
+  const form=cleanForm(e.form||{}); if(!(form.questions||[]).length) return toast("這個活動沒有報名問卷");
+  modal(`<h2>代為修改報名答案</h2>
+    <p class="muted" style="margin:0 0 10px">${escapeHtml(r.name||"")} ${escapeHtml(r.member_no||"")}・${escapeHtml(eventLabel(e))}</p>
+    <div class="reg-edit-staff" data-reg="${escapeHtml(regId)}" data-event="${escapeHtml(eventId)}">${answerBlock(form,r.answers||{},["registration","person"])}</div>
+    <div class="actions" style="margin-top:16px"><button data-action="confirm-reg-edit-staff">儲存修改</button><button class="secondary" data-action="close-modal">取消</button></div>`);
+  const box=$(".reg-edit-staff"); if(box){ refreshConditional(box); box.addEventListener("change",()=>refreshConditional(box)); }
+}
+async function submitRegEditStaff(){
+  const box=$(".reg-edit-staff"); if(!box) return;
+  const regId=box.dataset.reg, eventId=box.dataset.event;
+  const e=eventsAllOrgs().find(x=>x.id===eventId); if(!e) return;
+  const r=roster().find(x=>(x.registration_id||x.id)===regId); if(!r) return toast("找不到這筆報名");
+  const newAnswers=readAnswerBlock(box.querySelector(".person-answers"));
+  const changes=answersDiffRows(e,r.answers,newAnswers);
+  if(!changes.length){ closeModal(); return toast("沒有變更"); }
+  if(live){
+    const {error}=await supabase.rpc("admin_update_registration",{p_registration_id:regId,p_answers:newAnswers});
+    if(error){ const msg=/FORBIDDEN/.test(error.message)?"你沒有權限修改這筆報名":/NOT_EDITABLE/.test(error.message)?"這筆報名已取消，無法編輯":/NOT_FOUND/.test(error.message)?"找不到這筆報名":error.message; return toast("修改失敗："+msg); }
+    await loadLiveData(); closeModal(); toast(`已儲存修改（${changes.length} 項）`);
+  } else {
+    const reg=state.registrations.find(x=>x.id===regId);
+    if(reg){ const before={answers:reg.answers||{}}; reg.answers=newAnswers; reg.edited_at=new Date().toISOString();
+      reg.last_edit={at:reg.edited_at,source:"staff",actor:who()?.display_name||who()?.name||"工作人員",before}; }
+    persist(); closeModal(); render(); toast(`已儲存修改（${changes.length} 項）`);
+  }
 }
 // 已是會員：送出問卷（新報名，或已報名後修改答案／追加家人）
 async function submitRegFormMember(formEl,confirmed){
@@ -3288,6 +3328,8 @@ async function onClick(event){
   if(action==="cancel-approve") return cancelDecide(btn.dataset.id,true);
   if(action==="cancel-reject") return cancelDecide(btn.dataset.id,false);
   if(action==="edit-seen") return markEditSeen(btn.dataset.id);
+  if(action==="reg-edit-staff") return regEditStaffForm(btn.dataset.id,btn.dataset.event);
+  if(action==="confirm-reg-edit-staff") return submitRegEditStaff();
   if(action==="quick-register") return quickRegister(btn);
   if(action==="back-to-event"){ event.preventDefault(); if(location.hash===btn.getAttribute("href")) return render(); location.hash=btn.getAttribute("href"); return; }
   if(action==="line-login-register"){ if(!lineReady()) return toast(LINE_NOT_READY); await liffReady; return lineLogin(); }
