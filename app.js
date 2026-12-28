@@ -221,7 +221,7 @@ function persist(){ if(!live) localStorage.setItem("chaoren-crm-demo", JSON.stri
 // 視窗（dialog）開著時，它在瀏覽器最上層，提示放在外面會被蓋住；所以提示跟著搬進開著的視窗裡
 function toast(message){ const el=$("#toast"), dlg=document.querySelector("dialog[open]"); const home=dlg||document.body; if(el.parentNode!==home) home.appendChild(el); el.textContent=message; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2200); }
 function escapeHtml(value=""){ if(value==null) return ""; return String(value).replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c])); }
-function fmtDate(value){ if(!value) return ""; return new Intl.DateTimeFormat("zh-TW",{dateStyle:"medium",timeStyle:value?.includes("T")?"short":undefined}).format(new Date(value)); }
+function fmtDate(value){ if(!value) return ""; return new Intl.DateTimeFormat("zh-TW",{dateStyle:"medium",timeStyle:value?.includes("T")?"short":undefined}).format(new Date(value)).replace(/年(\d)月/,"年0$1月"); }
 // 活動時間顯示：沒填開始時間就顯示「時間未定」（四欄選填）
 const eventWhen=e=>e?.starts_at?fmtDate(e.starts_at):"時間未定";
 function modal(html){ $("#modalBody").innerHTML=html; $("#modalBody").scrollTop=0; $("#modal").showModal(); }
@@ -1544,7 +1544,7 @@ function registeredView(eventId,title,review){
   // 審核制／候補：送出後顯示對應狀態（決策：先錄取→再通知繳費）
   const map={pending:{h:"報名審核中",p:"我們已收到你的報名，工作人員審核後會通知你結果，可到「我的活動」查看。"},waitlisted:{h:"已加入候補",p:"目前名額已滿，你已進入候補名單；有名額釋出時，工作人員會為你遞補並通知你。"}};
   const v=review&&map[review];
-  $("#app").innerHTML=`<article class="card" style="max-width:560px;margin:40px auto;text-align:center"><h1>${v?v.h:title}</h1><p>${v?v.p:regThanksBody(state.events.find(e=>e.id===eventId))}</p><div class="actions" style="justify-content:center"><a class="button" href="#myevents">看我的活動</a><a class="button secondary" href="#register?event=${eventId}" data-action="back-to-event">回到活動頁</a><a class="button secondary" href="#register">回首頁</a></div></article>`;
+  $("#app").innerHTML=`<article class="card" style="max-width:560px;margin:40px auto;text-align:center"><h1>${v?v.h:title}</h1><p style="text-align:left">${v?v.p:regThanksBody(state.events.find(e=>e.id===eventId))}</p><div class="actions" style="justify-content:center"><a class="button" href="#myevents">看我的活動</a><a class="button secondary" href="#register?event=${eventId}" data-action="back-to-event">回到活動頁</a><a class="button secondary" href="#register">回首頁</a></div></article>`;
 }
 
 // ───── 報名問卷與家庭報名（學員報名頁）─────
@@ -1731,9 +1731,10 @@ function regThanksBody(event){
   let base;
   if(!event||isFreeEvent(event)) base=`謝謝你完成報名 🙏 ${remindText()}。`;
   else { const amt=event.fee_mode==="single"&&event.fee_amount!=null?amountText(event.fee_amount):""; base=`謝謝你完成報名 🙏 ${amt?`本活動費用 ${amt}，`:"本活動需繳費，"}報名後請依工作人員的通知完成繳費；${remindText()}。`; }
-  // 第1區D：活動自訂完成訊息接在系統預設下面（跳脫後換行轉 <br>，避免 XSS）
+  // 第1區D：活動自訂完成訊息接在系統預設下面（跳脫後換行轉 <br>，避免 XSS；http/https 網址自動變連結）
   const custom=cleanDoneMessage(event?.done_message);
-  return custom?`${base}<br><br>${escapeHtml(custom).replace(/\n/g,"<br>")}`:base;
+  const customHtml=escapeHtml(custom).replace(/\n/g,"<br>").replace(/(https?:\/\/[^\s<，。、）】」]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+  return custom?`${base}<br><br>${customHtml}`:base;
 }
 const registeredNotice=(event,name)=>`✓ ${escapeHtml(name)}，${regThanksBody(event)}`;
 function studentMode(){ if(!live) return Boolean(state.demoStudent||state.demoApplicant); try{ return localStorage.getItem(STUDENT_FLAG)==="1"; }catch{ return false; } }
