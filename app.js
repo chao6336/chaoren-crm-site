@@ -2125,7 +2125,7 @@ async function loadCheckinArea(){
   if(data.code==="PENDING"){ area.innerHTML=pendingCard(data.name); return; }
   if(data.code==="NOT_MEMBER"){ area.innerHTML=signupForm(data,"checkinarea"); return; }
   const sessions=data.sessions||[];
-  const list=sessions.length?`<ul class="student-list">${sessions.map(s=>`<li class="student-item"><div><strong>${escapeHtml(s.session_name?`${s.title}｜${s.session_name}`:s.title)}</strong><small>${s.starts_at?fmtDate(s.starts_at):"時間未定"}${s.location?`・${escapeHtml(s.location)}`:""}</small></div>${s.attended?`<span class="pill ok checkin-done">✓ 已完成報到</span>`:`<button class="button" data-action="self-checkin" data-id="${escapeHtml(s.id)}">確認報到</button>`}</li>`).join("")}</ul>`:`<p class="muted">目前沒有開放報到的課程。報到時段開始後再回來，或改用掃現場 QR 報到。</p>`;
+  const list=sessions.length?`<ul class="student-list">${sessions.map(s=>`<li class="student-item"><div><strong>${escapeHtml(s.session_name?`${s.title}｜${s.session_name}`:s.title)}</strong><small>${s.starts_at?fmtDate(s.starts_at):"時間未定"}${s.location?`・${escapeHtml(s.location)}`:""}</small></div>${s.attended?`<button class="button secondary small checkin-done" data-action="self-checkin" data-id="${escapeHtml(s.id)}" title="點可再看報到卡與線上課程連結">✓ 已報到・再看</button>`:`<button class="button" data-action="self-checkin" data-id="${escapeHtml(s.id)}">確認報到</button>`}</li>`).join("")}</ul>`:`<p class="muted">目前沒有開放報到的課程。報到時段開始後再回來，或改用掃現場 QR 報到。</p>`;
   area.innerHTML=`<section class="card student-card"><h1>會員報到專區</h1><p class="muted" style="margin:0 0 10px">點「確認報到」就完成，不用填資料、不用先報名。只會顯示目前開放、而且開放給你的課程。</p>${list}</section><p style="text-align:center;margin:12px 0 0"><a href="#me">← 回會員中心</a></p>`;
 }
 async function doSelfCheckin(eventId,btn){
