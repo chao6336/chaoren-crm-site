@@ -854,7 +854,7 @@ function rosterPage(){
   const row=r=>{ const st=rosterStatusOf(r);
     return `<tr data-roster-row data-status="${st}" data-review="${escapeHtml(r.review_status||"")}" data-pay="${escapeHtml(r.payment_status||"pending")}" data-search="${escapeHtml([r.name,r.member_no,r.phone_last3,r.region_name].join(" ").toLowerCase())}">
       ${rv?pickCell(r):""}
-      <td><strong>${escapeHtml(r.name)}</strong> <span class="muted">${escapeHtml(r.member_no||"")}</span>${famTag(r)}${canEdit&&!r.cancelled_at?`<br><button class="secondary small" data-action="reg-edit-staff" data-id="${escapeHtml(regIdOf(r))}" data-event="${id}">編輯答案</button>`:""}</td><td>${escapeHtml(r.region_name||"未分區")}</td><td>${escapeHtml(rosterPhone(r))}</td>
+      <td><strong>${escapeHtml(r.name)}</strong> <span class="muted">${escapeHtml(r.member_no||"")}</span>${famTag(r)}${canEdit&&!r.cancelled_at?`<br><button class="secondary small" data-action="reg-edit-staff" data-id="${escapeHtml(regIdOf(r))}" data-event="${id}">修改</button>`:""}</td><td>${escapeHtml(r.region_name||"未分區")}</td><td>${escapeHtml(rosterPhone(r))}</td>
       <td><span class="pill${st==="cancelled"?" off":""}">${ROSTER_STATUS[st]}</span>${r.cancel_requested_at&&!r.cancelled_at?` <span class="pill warn">取消待審</span>`:""}${r.source==="walk-in"?` <small class="muted">現場報名</small>`:""}<br><small class="muted">${when(r)}</small></td>
       ${rv?reviewCell(r):""}
       ${free?"":`<td>${payLabel(r)}${feeModeOf(e)==="plans"&&!r.cancelled_at&&(r.fee_plan_name||r.amount!=null)?`<br><small class="muted">${escapeHtml(r.fee_plan_name||"")}${r.amount!=null?` 應繳 ${amountText(r.amount)}`:""}</small>`:""}</td>
