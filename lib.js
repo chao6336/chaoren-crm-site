@@ -88,7 +88,8 @@ export const ORG_PERMS = [
   ["payments", "登記繳費"],
   ["checkin", "現場報到"],
   ["assign", "指派志工（看名單／報到，可設到期）"],
-  ["events", "活動／課程建立與編輯"]
+  ["events", "活動／課程建立與編輯"],
+  ["edit_reg", "修改報名資料（代學員改問卷答案；不含繳費）"]
 ];
 // 舊角色沒有自訂勾選時的預設（轉換後每個人都是明確勾選，這裡只是保險）
 export const ORG_ROLE_PERMS = {

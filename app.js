@@ -1,4 +1,4 @@
-import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword, findEventByKey, mustReadUrls } from "./lib.js?v=20261206-43";
+import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword, findEventByKey, mustReadUrls } from "./lib.js?v=20261206-48";
 
 const config = window.CRM_CONFIG || {};
 const live = !config.demoMode && config.supabaseUrl && config.supabasePublishableKey;
@@ -165,6 +165,8 @@ const canRosterPageOf=e=>["roster","checkin","payments","events"].some(p=>hasOrg
 const canCheckinOf=e=>canCheckinEvent(who(),e);
 // 審核報名（錄取／候補／不錄取／遞補）：那場活動單位的「名單」或「活動管理」，或被指派可看名單的志工。區域範圍已由名單本身過濾；伺服器端 set_registration_review 才是真正把關。
 const canReviewReg=e=>Boolean(e)&&(hasOrgPerm(who(),eventOrg(e),"roster")||hasOrgPerm(who(),eventOrg(e),"events")||Boolean(assignmentFor(who(),e.id)?.can_view_roster));
+// 代為修改報名答案：只有總管理員，或該單位有「修改報名資料(edit_reg)」權限的人（指定人員）。區域範圍由伺服器端 admin_update_registration 再把關。
+const canEditReg=e=>Boolean(e)&&(isAdmin()||hasOrgPerm(who(),eventOrg(e),"edit_reg"));
 // 活動名單匯出（下載成檔案）：那場活動單位的「活動名單匯出」，跟登記繳費分開（2026-11-20）
 const canExportOf=e=>hasOrgPerm(who(),eventOrg(e),"export");
 const canAssignOf=e=>canAssignIn(who(),eventOrg(e));
@@ -843,7 +845,7 @@ function rosterPage(){
   const rosterPhone=r=>{ const p=phoneOk()?state.contacts.find(x=>x.id===r.contact_id)?.phone:""; return p&&!String(p).includes("*")?displayPhone(p):(r.phone_last3||"---"); };
   // 審核／候補（B08-09）：這場要顯示審核欄嗎、我能不能審
   const rv=reviewOn(e), canRev=canReviewReg(e), regIdOf=r=>r.registration_id||r.id;
-  const canEdit=canReviewReg(e)&&hasForm;  // 代為編輯報名答案：名單/活動管理或被指派看名單者（後端 admin_update_registration 再把關）
+  const canEdit=canEditReg(e)&&hasForm;  // 代為編輯報名答案：總管理員或有「修改報名資料」權限的指定人員（後端 admin_update_registration 再把關）
   const reviewCell=r=>{ const s=r.review_status;
     const pill=s?`<span class="pill ${REVIEW_PILLCLS[s]}">${REVIEW_LABELS[s]}</span>`:`<span class="muted">—</span>`;
     const note=r.review_note?`<br><small class="muted">備註：${escapeHtml(r.review_note)}</small>`:"";
@@ -1681,6 +1683,7 @@ function regEditConfirm(changes){
 // 名單頁「編輯答案」：跳出問卷表單、預帶現值，只改問卷答案（不碰付款/繳費）。後端 admin_update_registration 再把關權限。
 function regEditStaffForm(regId,eventId){
   const e=eventsAllOrgs().find(x=>x.id===eventId); if(!e) return toast("找不到活動");
+  if(!canEditReg(e)) return toast("沒有權限修改報名資料");
   const r=roster().find(x=>(x.registration_id||x.id)===regId); if(!r) return toast("找不到這筆報名");
   if(r.cancelled_at) return toast("這筆報名已取消，無法編輯");
   const form=cleanForm(e.form||{}); if(!(form.questions||[]).length) return toast("這個活動沒有報名問卷");
@@ -1694,6 +1697,7 @@ async function submitRegEditStaff(){
   const box=$(".reg-edit-staff"); if(!box) return;
   const regId=box.dataset.reg, eventId=box.dataset.event;
   const e=eventsAllOrgs().find(x=>x.id===eventId); if(!e) return;
+  if(!canEditReg(e)) return toast("沒有權限修改報名資料");
   const r=roster().find(x=>(x.registration_id||x.id)===regId); if(!r) return toast("找不到這筆報名");
   const newAnswers=readAnswerBlock(box.querySelector(".person-answers"));
   const changes=answersDiffRows(e,r.answers,newAnswers);
@@ -2418,7 +2422,7 @@ function demoStudentLink(action,payload){
 }
 
 // 2026-11-20 權限改版：每個人逐項勾；總管理全部都有、不能取消。只有總管理的功能列出來但不能勾。
-const PERM_SHORT={roster:"名單",export:"匯出",payments:"繳費",checkin:"報到",assign:"志工",events:"活動編輯"};
+const PERM_SHORT={roster:"名單",export:"匯出",payments:"繳費",checkin:"報到",assign:"志工",events:"活動編輯",edit_reg:"改報名"};
 const PLATFORM_SHORT={members:"會員查看",phone:"完整手機",full_pii:"完整個資",import:"會員管理",tags:"標籤",tag_export:"標籤匯出",messages:"LINE 訊息",weekly:"週報"};
 const ADMIN_ONLY_PERMS=[...(SPONSORSHIPS_ENABLED?["贊助紀錄：刪除"]:[]),"刪除活動、永久刪除會員","刪除標籤","使用者、資料治理、待開通"];
 // 全平台權限：雲端存在 staff_profiles.platform_permissions（總管理載入的 state.staff 有），展示版存在 staff 上
