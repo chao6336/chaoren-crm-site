@@ -846,6 +846,10 @@ function rosterPage(){
   // 審核／候補（B08-09）：這場要顯示審核欄嗎、我能不能審
   const rv=reviewOn(e), canRev=canReviewReg(e), regIdOf=r=>r.registration_id||r.id;
   const canEdit=canEditReg(e)&&hasForm;  // 代為編輯報名答案：總管理員或有「修改報名資料」權限的指定人員（後端 admin_update_registration 再把關）
+  // 名單姓名＋序號：有「會員查看」權限的人可點開會員個人資料視窗（viewContact 本身再按範圍把關）；沒權限者維持純文字
+  const canMembers=canBrowseMembers(viewer());
+  const rosterName=r=>{ const nm=`<strong>${escapeHtml(r.name)}</strong> <span class="muted">${escapeHtml(r.member_no||"")}</span>`;
+    return canMembers&&r.contact_id?`<span class="reg-name-link" data-action="view-contact" data-id="${escapeHtml(r.contact_id)}" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px" title="開啟會員個人資料">${nm}</span>`:nm; };
   const reviewCell=r=>{ const s=r.review_status;
     const pill=s?`<span class="pill ${REVIEW_PILLCLS[s]}">${REVIEW_LABELS[s]}</span>`:`<span class="muted">—</span>`;
     const note=r.review_note?`<br><small class="muted">備註：${escapeHtml(r.review_note)}</small>`:"";
@@ -856,7 +860,7 @@ function rosterPage(){
   const row=r=>{ const st=rosterStatusOf(r);
     return `<tr data-roster-row data-status="${st}" data-review="${escapeHtml(r.review_status||"")}" data-pay="${escapeHtml(r.payment_status||"pending")}" data-search="${escapeHtml([r.name,r.member_no,r.phone_last3,r.region_name].join(" ").toLowerCase())}">
       ${rv?pickCell(r):""}
-      <td><strong>${escapeHtml(r.name)}</strong> <span class="muted">${escapeHtml(r.member_no||"")}</span>${famTag(r)}${canEdit&&!r.cancelled_at?`<br><button class="secondary small" data-action="reg-edit-staff" data-id="${escapeHtml(regIdOf(r))}" data-event="${id}">修改</button>`:""}</td><td>${escapeHtml(r.region_name||"未分區")}</td><td>${escapeHtml(rosterPhone(r))}</td>
+      <td>${rosterName(r)}${famTag(r)}${canEdit&&!r.cancelled_at?`<br><button class="secondary small" data-action="reg-edit-staff" data-id="${escapeHtml(regIdOf(r))}" data-event="${id}">修改</button>`:""}</td><td>${escapeHtml(r.region_name||"未分區")}</td><td>${escapeHtml(rosterPhone(r))}</td>
       <td><span class="pill${st==="cancelled"?" off":""}">${ROSTER_STATUS[st]}</span>${r.cancel_requested_at&&!r.cancelled_at?` <span class="pill warn">取消待審</span>`:""}${r.source==="walk-in"?` <small class="muted">現場報名</small>`:""}<br><small class="muted">${when(r)}</small></td>
       ${rv?reviewCell(r):""}
       ${free?"":`<td>${payLabel(r)}${feeModeOf(e)==="plans"&&!r.cancelled_at&&(r.fee_plan_name||r.amount!=null)?`<br><small class="muted">${escapeHtml(r.fee_plan_name||"")}${r.amount!=null?` 應繳 ${amountText(r.amount)}`:""}</small>`:""}</td>
