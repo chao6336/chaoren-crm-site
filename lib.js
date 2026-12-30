@@ -562,6 +562,22 @@ export function plansForEvent(plans, event) {
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || String(a.name || "").localeCompare(String(b.name || "")));
 }
 
+// 匯入時把 Excel 的「費用方案」欄文字，對應到這場活動的方案：
+// 先正規化（去掉所有空白），先找完全相同，再找包含關係（方案名最長＝最精準優先）。對不到回 null。
+// 例：欄位填「方案二：金運亨通」→ 對到名稱「方案二：金運亨通」的方案。
+export function matchFeePlan(cellText, plans) {
+  const norm = s => String(s == null ? "" : s).replace(/\s+/g, "").trim();
+  const c = norm(cellText);
+  if (!c || !(plans || []).length) return null;
+  const list = (plans || []).map(p => ({ p, n: norm(p.name) })).filter(x => x.n);
+  const exact = list.find(x => x.n === c);
+  if (exact) return exact.p;
+  const contains = list.filter(x => c.includes(x.n)).sort((a, b) => b.n.length - a.n.length);
+  if (contains.length) return contains[0].p;
+  const within = list.filter(x => x.n.includes(c)).sort((a, b) => a.n.length - b.n.length);
+  return within.length ? within[0].p : null;
+}
+
 // 整理一筆後台填的方案（統一上下限與型別）；沒填名稱回 null（當空列略過）。
 export function cleanFeePlan(raw = {}) {
   const name = String(raw.name || "").trim().slice(0, 60);

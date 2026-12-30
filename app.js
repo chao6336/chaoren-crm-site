@@ -1,4 +1,4 @@
-import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword, findEventByKey, mustReadUrls } from "./lib.js?v=20261206-48";
+import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, matchFeePlan, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword, findEventByKey, mustReadUrls } from "./lib.js?v=20261206-51";
 
 const config = window.CRM_CONFIG || {};
 const live = !config.demoMode && config.supabaseUrl && config.supabasePublishableKey;
@@ -801,7 +801,9 @@ function exportRoster(ids){
   const rows=list.flatMap(e=>roster().filter(r=>r.event_id===e.id).sort((a,b)=>String(a.registered_at||"").localeCompare(String(b.registered_at||""))).map(r=>{ const c=state.contacts.find(x=>x.id===r.contact_id)||{}, free=isFreeEvent(e);
     return {_r:r,event:eventLabel(e),event_date:e.starts_at?fmtDate(e.starts_at):"",member_no:r.member_no||c.member_no||"",name:r.name||c.name||"",gender:c.gender||"",region:r.region_name||regionName(c.region_id),city:c.residence_city||"",
       phone:phoneOk()&&c.phone&&!String(c.phone).includes("*")?displayPhone(c.phone):(r.phone_last3?`***${r.phone_last3}`:""),email:fullPii()?(c.email||""):"",
-      status:r.cancelled_at?"已取消":status[r.attendance_status]||r.attendance_status||"",pay:free?"免費":PAY_LABELS[r.payment_status]||"未繳費",registered_at:r.registered_at?fmtDate(r.registered_at):"",checked_in_at:r.checked_in_at?fmtDate(r.checked_in_at):""}; }));
+      status:r.cancelled_at?"已取消":status[r.attendance_status]||r.attendance_status||"",pay:free?"免費":PAY_LABELS[r.payment_status]||"未繳費",
+      fee_plan:feeModeOf(e)==="plans"?(r.fee_plan_name||""):"",fee_amount:feeModeOf(e)==="plans"&&r.amount!=null?amountText(r.amount):"",
+      registered_at:r.registered_at?fmtDate(r.registered_at):"",checked_in_at:r.checked_in_at?fmtDate(r.checked_in_at):""}; }));
   if(!rows.length) return toast(multi?"勾選的場次都還沒有人報名":"這場活動還沒有人報名");
   const form=multi?cleanForm({}):cleanForm(list[0].form||{}), qs=form.questions, extra=[];
   if(!multi&&formEnabled(form)){
@@ -814,7 +816,7 @@ function exportRoster(ids){
     extra.push(["與報名人關係","relation"],["由誰報名","registrant"],...(form.emergency?[["緊急聯絡人","emergency"],["緊急聯絡電話","emergency_phone"]]:[]),...qs.map(q=>[q.label,"a_"+q.id]));
   }
   // 2026-11-15 起只看繳費狀態，不匯出金額、繳費日期、收據
-  const cols=[...(multi?[["活動／課程","event"],["活動日期","event_date"]]:[]),["會員編號","member_no"],["姓名","name"],["性別","gender"],["區域","region"],["居住縣市","city"],["手機","phone"],...(fullPii()?[["Email","email"]]:[]),["狀態","status"],...(list.every(isFreeEvent)?[]:[["繳費","pay"]]),["報名時間","registered_at"],["報到時間","checked_in_at"],...extra];
+  const cols=[...(multi?[["活動／課程","event"],["活動日期","event_date"]]:[]),["會員編號","member_no"],["姓名","name"],["性別","gender"],["區域","region"],["居住縣市","city"],["手機","phone"],...(fullPii()?[["Email","email"]]:[]),["狀態","status"],...(list.every(isFreeEvent)?[]:[["繳費","pay"]]),...(list.some(e=>feeModeOf(e)==="plans")?[["費用方案","fee_plan"],["應繳金額","fee_amount"]]:[]),["報名時間","registered_at"],["報到時間","checked_in_at"],...extra];
   const name=multi?`報名名單_${list.length}場_${localToday()}.csv`:`報名名單_${eventLabel(list[0]).replace(/[\/:*?"<>|]/g,"_")}_${String(list[0].starts_at||"").slice(0,10)}.csv`;
   download(name,rowsToCsv(rows,cols),"text/csv;charset=utf-8"); toast(`已匯出 ${rows.length} 筆`);
 }
@@ -1714,8 +1716,15 @@ function regEditStaffForm(regId,eventId){
   const r=roster().find(x=>(x.registration_id||x.id)===regId); if(!r) return toast("找不到這筆報名");
   if(r.cancelled_at) return toast("這筆報名已取消，無法編輯");
   const form=cleanForm(e.form||{}); if(!(form.questions||[]).length) return toast("這個活動沒有報名問卷");
+  // 多費用方案活動：可改費用方案（預設「不變」；選一個就重鎖金額）
+  const plans=feeModeOf(e)==="plans"?plansForEvent(state.fee_plans,e):[];
+  const feeSel=plans.length?`<div class="field" style="margin:0 0 12px"><label>費用方案</label><select id="regEditFeePlan">
+      <option value="">（不變${r.fee_plan_name?"：目前 "+escapeHtml(r.fee_plan_name):"／尚未設定"}）</option>
+      ${plans.map(p=>`<option value="${escapeHtml(p.id)}" ${r.fee_plan_id===p.id?"selected":""}>${escapeHtml(p.name)}${p.amount!=null?`（應繳 ${amountText(p.amount)}）`:""}</option>`).join("")}
+    </select></div>`:"";
   modal(`<h2>代為修改報名答案</h2>
     <p class="muted" style="margin:0 0 10px">${escapeHtml(r.name||"")} ${escapeHtml(r.member_no||"")}・${escapeHtml(eventLabel(e))}</p>
+    ${feeSel}
     <div class="reg-edit-staff" data-reg="${escapeHtml(regId)}" data-event="${escapeHtml(eventId)}">${answerBlock(form,r.answers||{},["registration","person"])}</div>
     <div class="actions" style="margin-top:16px"><button data-action="confirm-reg-edit-staff">儲存修改</button><button class="secondary" data-action="close-modal">取消</button></div>`);
   const box=$(".reg-edit-staff"); if(box){ refreshConditional(box); box.addEventListener("change",()=>refreshConditional(box)); }
@@ -1728,16 +1737,20 @@ async function submitRegEditStaff(){
   const r=roster().find(x=>(x.registration_id||x.id)===regId); if(!r) return toast("找不到這筆報名");
   const newAnswers=readAnswerBlock(box.querySelector(".person-answers"));
   const changes=answersDiffRows(e,r.answers,newAnswers);
-  if(!changes.length){ closeModal(); return toast("沒有變更"); }
+  const feeEl=$("#regEditFeePlan"); const newPlanId=feeEl&&feeEl.value?feeEl.value:null;
+  const feeChanged=Boolean(newPlanId)&&newPlanId!==r.fee_plan_id;
+  if(!changes.length&&!feeChanged){ closeModal(); return toast("沒有變更"); }
+  const doneMsg=feeChanged?`已儲存修改${changes.length?`（${changes.length} 項＋費用方案）`:"（費用方案）"}`:`已儲存修改（${changes.length} 項）`;
   if(live){
-    const {error}=await supabase.rpc("admin_update_registration",{p_registration_id:regId,p_answers:newAnswers});
-    if(error){ const msg=/FORBIDDEN/.test(error.message)?"你沒有權限修改這筆報名":/NOT_EDITABLE/.test(error.message)?"這筆報名已取消，無法編輯":/NOT_FOUND/.test(error.message)?"找不到這筆報名":error.message; return toast("修改失敗："+msg); }
-    await refreshOne(regId); closeModal(); render(); toast(`已儲存修改（${changes.length} 項）`);
+    const {error}=await supabase.rpc("admin_update_registration",{p_registration_id:regId,p_answers:newAnswers,p_fee_plan_id:newPlanId});
+    if(error){ const msg=/FORBIDDEN/.test(error.message)?"你沒有權限修改這筆報名":/NOT_EDITABLE/.test(error.message)?"這筆報名已取消，無法編輯":/NOT_FOUND/.test(error.message)?"找不到這筆報名":/FEE_PLAN/.test(error.message)?"費用方案無效，請重新選擇":error.message; return toast("修改失敗："+msg); }
+    await refreshOne(regId); closeModal(); render(); toast(doneMsg);
   } else {
     const reg=state.registrations.find(x=>x.id===regId);
-    if(reg){ const before={answers:reg.answers||{}}; reg.answers=newAnswers; reg.edited_at=new Date().toISOString();
+    if(reg){ const before={answers:reg.answers||{},fee_plan_name:reg.fee_plan_name,amount:reg.amount}; reg.answers=newAnswers; reg.edited_at=new Date().toISOString();
+      if(feeChanged){ const plan=plansForEvent(state.fee_plans,e).find(p=>p.id===newPlanId); if(plan) Object.assign(reg,{fee_plan_id:plan.id,fee_plan_name:plan.name,amount:plan.amount}); }
       reg.last_edit={at:reg.edited_at,source:"staff",actor:who()?.display_name||who()?.name||"工作人員",before}; }
-    persist(); closeModal(); render(); toast(`已儲存修改（${changes.length} 項）`);
+    persist(); closeModal(); render(); toast(doneMsg);
   }
 }
 // 已是會員：送出問卷（新報名，或已報名後修改答案／追加家人）
@@ -2994,7 +3007,8 @@ async function readImportFile(file){
     if(rows.length<2)return toast("檔案裡沒有資料列（第一列要是欄位名稱）");
     if(rows.length>1001)return toast("一次最多匯入 1000 筆，請分檔");
     const headers=rows[0].map(h=>String(h).trim());
-    importState={fileName:file.name,headers,rows:rows.slice(1),map:guessColumns(headers,rows.slice(1)),result:null,eventId:"",fmap:{extra:{},answers:{}}};
+    const feeGuess=headers.findIndex(h=>/費用方案|繳費方案|方案/.test(String(h)));
+    importState={fileName:file.name,headers,rows:rows.slice(1),map:guessColumns(headers,rows.slice(1)),result:null,eventId:"",fmap:{extra:{},answers:{}},feeCol:feeGuess<0?undefined:feeGuess};
     render();
   }catch(error){ toast(error.message); }
 }
@@ -3005,6 +3019,13 @@ function preparedRows(){
     const p={line:i+2,...prepareImportRow(raw,importState.map,{regions:state.regions,existing:state.contacts,seen})};
     p.fileDup=p.warnings.includes("檔案內重複");
     if(ev&&p.status!=="error"){ const a=prepareImportAnswers(raw,importState.fmap,ev.form||{}); p.answers=a.answers; p.extra=a.extra; p.warnings.push(...a.warnings); }
+    // 費用方案（只 plans 模式）：用填的方案名稱對應，帶出 id／名稱／應繳金額；對不到就提醒
+    if(ev&&feeModeOf(ev)==="plans"&&importState.feeCol!=null&&p.status!=="error"){
+      const cell=String(raw[importState.feeCol]??"").trim();
+      if(cell){ const plan=matchFeePlan(cell,plansForEvent(state.fee_plans,ev));
+        if(plan){ p.fee_plan_id=plan.id; p.fee_plan_name=plan.name; p.amount=plan.amount; }
+        else p.warnings.push(`費用方案對不到：「${cell}」`); }
+    }
     return p;
   });
 }
@@ -3016,9 +3037,12 @@ function importEventCard(){
   const opts=sel=>`<option value="">（不匯入）</option>${importState.headers.map((h,i)=>`<option value="${i}" ${sel===i?"selected":""}>${escapeHtml(h||`第 ${i+1} 欄`)}</option>`).join("")}`;
   const extra=ev&&form.emergency!==false?IMPORT_EXTRA_FIELDS.map(([key,label])=>`<div class="field"><label>${label}</label><select data-fmap="extra:${key}">${opts(importState.fmap.extra[key])}</select></div>`).join(""):"";
   const qs=ev?form.questions.map(q=>`<div class="field"><label>${escapeHtml(q.label.slice(0,30))}</label><select data-fmap="answers:${escapeHtml(q.id)}">${opts(importState.fmap.answers[q.id])}</select></div>`).join(""):"";
+  // 多費用方案活動：可對應 Excel 的「費用方案」欄；填方案名稱自動對應、帶出應繳金額
+  const plansMode=ev&&feeModeOf(ev)==="plans";
+  const feeField=plansMode?`<div class="field"><label>費用方案</label><select id="importFeeCol">${opts(importState.feeCol)}</select><p class="muted" style="margin:4px 0 0">Excel 填方案名稱（例「方案二：金運亨通」），系統自動對應、帶出應繳金額；對不到會留空並在預覽提醒。</p></div>`:"";
   return `<article class="card" style="margin-top:16px"><h2>（選填）同時報名到活動</h2><p class="muted">Google 表單收的報名：選一場活動，匯入的每個人都會報名這場，答案也一起存。重複匯入同一份檔案不會多出報名。</p>
     <div class="field"><label>報名到</label><select id="importEvent"><option value="">不報名，只匯入會員</option>${list.map(e=>`<option value="${e.id}" ${importState.eventId===e.id?"selected":""}>${escapeHtml(eventLabel(e))}</option>`).join("")}</select></div>
-    ${ev?`${qs||extra?`<div class="form-grid map-grid" style="margin-top:12px">${extra}${qs}</div>`:`<p class="muted">這場活動沒有設定問卷，只會建立報名。</p>`}`:""}</article>`;
+    ${ev?`${feeField||qs||extra?`<div class="form-grid map-grid" style="margin-top:12px">${feeField}${extra}${qs}</div>`:`<p class="muted">這場活動沒有設定問卷，只會建立報名。</p>`}`:""}</article>`;
 }
 function importPage(){
   if(!canOpen("import"))return `${pageHead("匯入名冊","你沒有匯入名冊的權限。")}`;
@@ -3030,7 +3054,7 @@ function importPage(){
   const opts=sel=>`<option value="">（不匯入）</option>${importState.headers.map((h,i)=>`<option value="${i}" ${sel===i?"selected":""}>${escapeHtml(h||`第 ${i+1} 欄`)}</option>`).join("")}`;
   const mapping=IMPORT_FIELDS.map(([key,label])=>`<div class="field"><label>${label}${key==="name"?" *":""}</label><select data-map-field="${key}">${opts(importState.map[key])}</select></div>`).join("");
   const badge={new:"<span class='pill'>新增</span>",update:"<span class='pill'>補資料</span>",duplicate:"<span class='pill off'>略過</span>",error:"<span class='pill warn'>錯誤</span>"};
-  const preview=prepared.slice(0,100).map(p=>`<tr><td>${p.line}</td><td>${badge[p.status]}</td><td>${escapeHtml(p.row.name)}</td><td>${escapeHtml(p.row.phone||"")}</td><td>${escapeHtml(p.row.gender||"")}</td><td>${escapeHtml(p.row.birth_date||"")}</td><td>${escapeHtml(p.row.region_id?regionName(p.row.region_id):"未分區")}</td><td>${p.row.national_id?"有":""}</td><td>${p.row.line_user_id?"已綁":""}</td><td>${p.row.tags.length||""}</td>${importEvent()?`<td>${p.answers?Object.keys(p.answers).length+" 題":""}${p.extra?.emergency_name?"＋緊急聯絡人":""}</td>`:""}<td class="muted">${escapeHtml([...p.errors,...p.warnings].join("；"))}</td></tr>`).join("");
+  const preview=prepared.slice(0,100).map(p=>`<tr><td>${p.line}</td><td>${badge[p.status]}</td><td>${escapeHtml(p.row.name)}</td><td>${escapeHtml(p.row.phone||"")}</td><td>${escapeHtml(p.row.gender||"")}</td><td>${escapeHtml(p.row.birth_date||"")}</td><td>${escapeHtml(p.row.region_id?regionName(p.row.region_id):"未分區")}</td><td>${p.row.national_id?"有":""}</td><td>${p.row.line_user_id?"已綁":""}</td><td>${p.row.tags.length||""}</td>${importEvent()?`<td>${p.answers?Object.keys(p.answers).length+" 題":""}${p.extra?.emergency_name?"＋緊急聯絡人":""}${p.fee_plan_name?"＋"+escapeHtml(p.fee_plan_name):""}</td>`:""}<td class="muted">${escapeHtml([...p.errors,...p.warnings].join("；"))}</td></tr>`).join("");
   return `${head}<article class="card"><h2>2. 確認欄位對應</h2><p class="muted">檔案：${escapeHtml(importState.fileName)}・共 ${prepared.length} 列</p><div class="form-grid map-grid">${mapping}</div></article>${importEventCard()}
     <article class="card" style="margin-top:16px"><h2>3. 預覽</h2>${importEvent()?`<div class="kpi-line"><span>報名到「${escapeHtml(importEvent().title)}」</span><strong>${prepared.filter(p=>p.status!=="error"&&!p.fileDup).length} 人</strong></div>`:""}<div class="kpi-line"><span>會新增</span><strong>${count("new")}</strong></div><div class="kpi-line"><span>已存在、補上空白欄位與新標籤（不覆蓋）</span><strong>${count("update")}</strong></div><div class="kpi-line"><span>會略過（已存在且不需補／檔案內重複）</span><strong>${count("duplicate")}</strong></div><div class="kpi-line"><span>有錯誤、不會匯入</span><strong>${count("error")}</strong></div>
     ${importState.map.name===undefined?`<div class="notice">請先指定哪一欄是「姓名」。</div>`:""}
@@ -3053,7 +3077,7 @@ async function runImport(){
     }
     const ev=importEvent();
     if(ev){
-      const regRows=prepared.filter(p=>p.status!=="error"&&!p.fileDup).map(p=>({name:p.row.name,phone:p.row.phone||"",line_user_id:p.row.line_user_id||"",answers:p.answers||{},...(p.extra||{}),_row:p.line}));
+      const regRows=prepared.filter(p=>p.status!=="error"&&!p.fileDup).map(p=>({name:p.row.name,phone:p.row.phone||"",line_user_id:p.row.line_user_id||"",answers:p.answers||{},fee_plan_id:p.fee_plan_id||"",...(p.extra||{}),_row:p.line}));
       Object.assign(result,{event:ev.title,registered:0,regUpdated:0});
       for(let i=0;i<regRows.length;i+=200){
         const chunk=regRows.slice(i,i+200);
@@ -3083,8 +3107,10 @@ function demoImportRegistration(ev,p,result){
   const c=(p.row.line_user_id&&state.contacts.find(x=>x.line_user_id===p.row.line_user_id))||state.contacts.find(x=>!x.anonymized_at&&String(x.name||"").replace(/\s/g,"")===p.row.name&&(x.phone||null)===(p.row.phone||null));
   if(!c) return result.errors.push({row:p.line,name:p.row.name,error:"報名：找不到這位會員"});
   const reg=state.registrations.find(r=>r.event_id===ev.id&&r.contact_id===c.id), answers=p.answers||{};
-  if(!reg){ const r={id:crypto.randomUUID(),event_id:ev.id,contact_id:c.id,attendance_status:"registered",payment_status:"pending",source:"import",registered_at:new Date().toISOString(),cancelled_at:null,answers}; state.registrations.push(r); registerFeeDemo(r); result.registered++; }
-  else if(reg.source==="import"&&JSON.stringify(reg.answers||{})!==JSON.stringify(answers)){ reg.answers=answers; result.regUpdated++; }
+  const plans=feeModeOf(ev)==="plans"&&p.fee_plan_id;
+  if(!reg){ const r={id:crypto.randomUUID(),event_id:ev.id,contact_id:c.id,attendance_status:"registered",payment_status:"pending",source:"import",registered_at:new Date().toISOString(),cancelled_at:null,answers}; state.registrations.push(r);
+    if(plans) Object.assign(r,{amount:p.amount,fee_plan_id:p.fee_plan_id,fee_plan_name:p.fee_plan_name}); else registerFeeDemo(r); result.registered++; }
+  else if(reg.source==="import"&&(JSON.stringify(reg.answers||{})!==JSON.stringify(answers)||(plans&&reg.fee_plan_id!==p.fee_plan_id))){ reg.answers=answers; if(plans) Object.assign(reg,{amount:p.amount,fee_plan_id:p.fee_plan_id,fee_plan_name:p.fee_plan_name}); result.regUpdated++; }
   if(p.extra?.emergency_name&&!c.emergency_name) Object.assign(c,{emergency_name:p.extra.emergency_name,emergency_relation:p.extra.emergency_relation||null,emergency_phone:p.extra.emergency_phone||null});
 }
 function downloadImportErrors(){
@@ -3488,6 +3514,7 @@ document.addEventListener("change",event=>{
   if(event.target.dataset.mapField){ importState.map[event.target.dataset.mapField]=event.target.value===""?undefined:Number(event.target.value); render(); }
   if(event.target.id==="importEvent"&&importState){ importState.eventId=event.target.value; const ev=importEvent(); importState.fmap=ev?guessFormColumns(importState.headers,ev.form||{},importState.map):{extra:{},answers:{}}; render(); }
   if(event.target.dataset.fmap&&importState){ const [kind,key]=event.target.dataset.fmap.split(":"); importState.fmap[kind][key]=event.target.value===""?undefined:Number(event.target.value); render(); }
+  if(event.target.id==="importFeeCol"&&importState){ importState.feeCol=event.target.value===""?undefined:Number(event.target.value); render(); }
   if(event.target.id==="sponsorItemFilter"||event.target.id==="sponsorPaidFilter"){ const p=new URLSearchParams(); const i=$("#sponsorItemFilter").value, pd=$("#sponsorPaidFilter").value; if(i)p.set("item",i); if(pd)p.set("paid",pd); location.hash="sponsors"+(p.toString()?"?"+p:""); }
   if(event.target.id==="demoLine"){ regMember=null; state.demoLine=event.target.value==="new"?`Unew${Date.now()}`:event.target.value; persist(); render(); }
 });
