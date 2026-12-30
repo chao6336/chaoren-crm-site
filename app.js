@@ -406,6 +406,29 @@ async function loadLiveData(){
   $("#logoutBtn").hidden=state.role==="none";
 }
 
+// 快速更新（2026-12-30）：報名破千後，每個動作後都整包重抓（loadLiveData：所有活動＋會員＋全部報名＋名單）要 5-10 秒。
+// 單筆熱點動作（報到／繳費／審核／修改／取消）改用這個：只重抓「動到的那一筆」相關資料
+// （該筆 event_roster＋registrations，加該場人數 events_with_counts、該會員 contacts_safe），畫面幾乎即時。
+// 只讀、authoritative（仍以伺服器為準）；任何一個查詢出錯就不動該部分 state，畫面維持原狀、可重試或重新整理，不會改壞資料。
+async function refreshOne(regId){
+  if(!live||!regId) return;
+  try{
+    const [rr,reg]=await Promise.all([
+      supabase.from("event_roster").select("*").eq("registration_id",regId).maybeSingle(),
+      supabase.from("registrations").select("*").eq("id",regId).maybeSingle()
+    ]);
+    if(!rr.error){ const a=state.roster=state.roster||[]; const i=a.findIndex(x=>x.registration_id===regId);
+      if(rr.data){ i>=0?a[i]=rr.data:a.push(rr.data); } else if(i>=0) a.splice(i,1); }
+    if(!reg.error){ const a=state.registrations=state.registrations||[]; const i=a.findIndex(x=>x.id===regId);
+      if(reg.data){ i>=0?a[i]=reg.data:a.push(reg.data); } else if(i>=0) a.splice(i,1); }
+    const evId=reg.data?.event_id||rr.data?.event_id, cId=reg.data?.contact_id||rr.data?.contact_id;
+    await Promise.all([
+      evId&&supabase.from("events_with_counts").select("*").eq("id",evId).maybeSingle().then(({data,error})=>{ if(!error&&data){ const i=(state.events||[]).findIndex(e=>e.id===evId); if(i>=0) state.events[i]=data; } }),
+      cId&&supabase.from("contacts_safe").select("*").eq("id",cId).maybeSingle().then(({data,error})=>{ if(!error&&data){ const i=(state.contacts||[]).findIndex(c=>c.id===cId); if(i>=0) state.contacts[i]=data; } })
+    ].filter(Boolean));
+  }catch(e){ /* 失敗就不動 state；維持原狀，使用者可重試或重新整理 */ }
+}
+
 // 資料庫還沒升級成多單位時：照舊版角色當作晁人的成員，畫面和以前一樣
 function legacyMembership(p){
   if(!p||p.role==="admin"||!ORG_ROLE_PERMS[p.role]) return [];
@@ -582,7 +605,7 @@ async function saveRegPay(data){
   // 2026-11-15 起只記繳費狀態：金額、繳費日期、收據傳空值，資料庫的 set_registration_payment 遇到空值會保留原本的舊資料（不清掉）
   const patch={payment_status:status};
   // 雲端走 set_registration_payment，會計也能用（會計沒有改報名其他欄位的權限）
-  if(live){ const {error}=await supabase.rpc("set_registration_payment",{p_registration_id:data.reg_id,p_status:patch.payment_status,p_amount:null,p_paid_at:null,p_receipt_no:null}); if(error) return toast("儲存失敗："+(error.message.includes("FORBIDDEN")?"你沒有登記繳費的權限":error.message)); await loadLiveData(); }
+  if(live){ const {error}=await supabase.rpc("set_registration_payment",{p_registration_id:data.reg_id,p_status:patch.payment_status,p_amount:null,p_paid_at:null,p_receipt_no:null}); if(error) return toast("儲存失敗："+(error.message.includes("FORBIDDEN")?"你沒有登記繳費的權限":error.message)); await refreshOne(data.reg_id); }
   else { const r=state.registrations.find(x=>x.id===data.reg_id); if(r){ Object.assign(r,patch); syncFeeDemo(r); tagPaidCourseDemo(r); } }
   audit("更新報名繳費",PAY_LABELS[status]); persist(); closeModal(); render(); toast("已儲存繳費紀錄");
 }
@@ -628,7 +651,7 @@ function demoReview(regId,status){
 async function submitRegReview(data){
   const err=await applyReview(data.reg_id,data.event_id,data.status,data.note||"");
   if(err) return toast(err);
-  if(live) await loadLiveData(); else persist();
+  if(live) await refreshOne(data.reg_id); else persist();
   audit("審核報名",REVIEW_ACTION_LABEL[data.status]||data.status); closeModal(); render(); toast(`已${REVIEW_ACTION_LABEL[data.status]||"處理"}`);
 }
 async function regReviewBatch(eventId,status){
@@ -668,7 +691,7 @@ async function cancelDecide(regId,approve){
   if(live){
     const {error}=await supabase.rpc("set_registration_cancel_decision",{p_registration_id:regId,p_approve:approve});
     if(error){ const m=error.message||""; return toast(m.includes("FORBIDDEN")?"你沒有處理這場名單的權限":m.includes("NOT_PENDING")?"這筆已經處理過了":"處理失敗："+m); }
-    await loadLiveData();
+    await refreshOne(regId);
   }else{
     const reg=state.registrations.find(x=>x.id===regId); if(!reg||!reg.cancel_requested_at||reg.cancelled_at) return toast("這筆已經處理過了");
     if(approve){ reg.cancelled_at=new Date().toISOString(); reg.attendance_status="cancelled"; reg.cancel_requested_at=null; syncFeeDemo(reg);
@@ -681,7 +704,7 @@ async function cancelDecide(regId,approve){
 async function markEditSeen(regId){
   const r=roster().find(x=>regKey(x)===regId); if(!r) return toast("找不到這筆報名");
   const e=state.events.find(ev=>ev.id===r.event_id); if(!e||!canReviewReg(e)) return toast("沒有權限");
-  if(live){ const {error}=await supabase.rpc("mark_registration_edit_seen",{p_registration_id:regId}); if(error) return toast("處理失敗："+error.message); await loadLiveData(); }
+  if(live){ const {error}=await supabase.rpc("mark_registration_edit_seen",{p_registration_id:regId}); if(error) return toast("處理失敗："+error.message); await refreshOne(regId); }
   else { const reg=state.registrations.find(x=>x.id===regId); if(reg) reg.edit_seen_at=new Date().toISOString(); persist(); }
   render(); toast("已標記已讀");
 }
@@ -1709,7 +1732,7 @@ async function submitRegEditStaff(){
   if(live){
     const {error}=await supabase.rpc("admin_update_registration",{p_registration_id:regId,p_answers:newAnswers});
     if(error){ const msg=/FORBIDDEN/.test(error.message)?"你沒有權限修改這筆報名":/NOT_EDITABLE/.test(error.message)?"這筆報名已取消，無法編輯":/NOT_FOUND/.test(error.message)?"找不到這筆報名":error.message; return toast("修改失敗："+msg); }
-    await loadLiveData(); closeModal(); toast(`已儲存修改（${changes.length} 項）`);
+    await refreshOne(regId); closeModal(); render(); toast(`已儲存修改（${changes.length} 項）`);
   } else {
     const reg=state.registrations.find(x=>x.id===regId);
     if(reg){ const before={answers:reg.answers||{}}; reg.answers=newAnswers; reg.edited_at=new Date().toISOString();
@@ -3691,7 +3714,7 @@ async function toggleCheckin(id){
   if(!reg||!ev||!canCheckinReg(ev,reg))return toast("你沒有權限處理這位會員的報到");
   if(checkinArchived(ev,new Date(),isMultiSession(ev))) return toast("這場活動已結束，報到資料已封存，不能再修改");
   const next=reg.attendance_status==="attended"?"registered":"attended";
-  if(live){ const {error}=await supabase.rpc("set_attendance",{p_registration_id:id,p_attended:next==="attended"}); if(error)return toast(error.message.includes("CHECKIN_ARCHIVED")?"這場活動已結束，報到資料已封存，不能再修改":error.message.includes("FORBIDDEN")?"你沒有權限處理這位會員的報到":error.message); await loadLiveData(); }
+  if(live){ const {error}=await supabase.rpc("set_attendance",{p_registration_id:id,p_attended:next==="attended"}); if(error)return toast(error.message.includes("CHECKIN_ARCHIVED")?"這場活動已結束，報到資料已封存，不能再修改":error.message.includes("FORBIDDEN")?"你沒有權限處理這位會員的報到":error.message); await refreshOne(id); }
   else {
     const r=state.registrations.find(x=>x.id===id), c=state.contacts.find(x=>x.id===r.contact_id), e=state.events.find(x=>x.id===r.event_id);
     Object.assign(r,{attendance_status:next,checked_in_at:next==="attended"?new Date().toISOString():null});
