@@ -369,18 +369,22 @@ async function fetchAllRows(buildQuery){
   return { data: rows, error: null };
 }
 
+// 2026-12-31 加速（辦法2）：載入拆成「先輕後重」。
+// 輕量（活動含人數、權限、標籤、費用方案等小查詢）先抓好→畫面（總覽）立刻可用；
+// 笨重的名單(event_roster)、會員(contacts)、報名(registrations)、贊助在背景抓，抓完再補上重畫。
+// loadLiveData 只讀、不寫，壞掉最多顯示怪、重新部署前一版即還原；heavyToken 確保只有最新一次的背景結果會套用。
+let heavyLoaded = false;   // 第一次把笨重資料抓回來後變 true，之後刷新保持 true（刷新時沿用舊資料、不閃「載入中」）
+let heavyToken = 0;        // 併發保護：只有最後一次背景載入的結果會套進 state
 async function loadLiveData(){
   const { data:{ session } } = await supabase.auth.getSession();
   if(!session){ if(IS_ADMIN&&route()==="messages") try{ sessionStorage.setItem("afterLogin","messages"); }catch{} location.hash="login"; return; }
   // 範圍限制由資料庫負責（contacts_safe 與 RLS），前端的過濾只是第二道保險。
-  const [profile,regions,events,contacts,registrations,rosterRows,campaigns,audit,orgs,myOrgs,myAssign] = await Promise.all([
+  // 輕量批次1（需要 session）：身分、區域、活動（含人數）、訊息、稽核、單位
+  const [profile,regions,events,campaigns,audit,orgs,myOrgs,myAssign] = await Promise.all([
     // 用 * 讀：資料庫還沒加 permissions 欄位時也不會壞
     supabase.from("staff_profiles").select("*").eq("user_id",session.user.id).single(),
     supabase.from("regions").select("id,name").order("sort_order"),
     fetchAllRows(()=>supabase.from("events_with_counts").select("*").order("starts_at").order("id")),
-    fetchAllRows(()=>supabase.from("contacts_safe").select("*").order("last_interaction_at",{ascending:false}).order("id")),
-    fetchAllRows(()=>supabase.from("registrations").select("*").order("registered_at",{ascending:false}).order("id")),
-    fetchAllRows(()=>supabase.from("event_roster").select("*").order("registration_id")),
     supabase.from("message_campaigns").select("*").order("created_at",{ascending:false}),
     supabase.from("audit_log").select("created_at,actor_id,action,target_type,target_id").order("created_at",{ascending:false}).limit(50),
     // 多單位：資料庫還沒跑 2026-11-12_multi_org.sql 時這三個會回錯誤，畫面就當作只有晁人
@@ -388,22 +392,36 @@ async function loadLiveData(){
     supabase.from("org_members").select("org_id,role,permissions,region_id").eq("user_id",session.user.id),
     supabase.from("event_staff").select("event_id,can_view_roster,can_checkin,expires_at").eq("user_id",session.user.id)
   ]);
-  const staff = profile.data?.role === "admin" ? await supabase.from("staff_profiles").select("*") : {data:[]};
-  const sponsorships = canManageMoney(profile.data||{}) ? await fetchAllRows(()=>supabase.from("sponsorships").select("*").order("created_at",{ascending:false}).order("id")) : {data:[]};
-  const clickStats = profile.data?.role === "admin" ? await supabase.from("campaign_click_stats").select("*") : {data:[]};
-  // 2026-11-22 修正：有「標籤管理」權限的工作人員也要讀標籤（原本只有總管理會讀，標籤頁顯示 0 個）
-  const tagsOk = profile.data?.role === "admin" || (Array.isArray(profile.data?.platform_permissions) && profile.data.platform_permissions.includes("tags"));
-  const tags = tagsOk ? await supabase.from("tag_stats").select("*") : {data:[]};
-  const applications = profile.data?.role === "admin" ? await supabase.from("student_applications").select("*").eq("status","pending").order("created_at") : {data:[]};
-  // 多費用方案：工作人員讀得到（RLS）；資料庫還沒跑 migration 時回錯誤，就當作沒有方案
-  const feePlans = await supabase.from("fee_plans").select("*").order("sort_order");
-  // 全平台權限（2026-11-17）：資料庫還沒加欄位時是 undefined，當作沒有
+  const role=profile.data?.role;
   const pp=Array.isArray(profile.data?.platform_permissions)?profile.data.platform_permissions:[];
-  const weeklySrc=profile.data?.role!=="admin"&&pp.includes("weekly")?await supabase.rpc("weekly_report_source"):{data:null};
+  // 2026-11-22：有「標籤管理」權限的工作人員也要讀標籤（原本只有總管理會讀，標籤頁顯示 0 個）
+  const tagsOk = role==="admin" || pp.includes("tags");
+  // 輕量批次2（依身分決定、彼此獨立→並行；原本是一個等一個，改成同時跑）：工作人員清單、點擊統計、標籤、待開通、費用方案、週報來源
+  const [staff,clickStats,tags,applications,feePlans,weeklySrc] = await Promise.all([
+    role==="admin" ? supabase.from("staff_profiles").select("*") : Promise.resolve({data:[]}),
+    role==="admin" ? supabase.from("campaign_click_stats").select("*") : Promise.resolve({data:[]}),
+    tagsOk ? supabase.from("tag_stats").select("*") : Promise.resolve({data:[]}),
+    role==="admin" ? supabase.from("student_applications").select("*").eq("status","pending").order("created_at") : Promise.resolve({data:[]}),
+    supabase.from("fee_plans").select("*").order("sort_order"),          // 工作人員讀得到（RLS）；還沒跑 migration 時回錯誤→當作沒方案
+    (role!=="admin"&&pp.includes("weekly")) ? supabase.rpc("weekly_report_source") : Promise.resolve({data:null})
+  ]);
   let savedOrg=null; try{ savedOrg=localStorage.getItem("chaoren-crm-org"); }catch{}
-  state={user_id:session.user.id,platform_permissions:pp,region_ids:Array.isArray(profile.data?.region_ids)?profile.data.region_ids:[],weeklySource:weeklySrc.data||null,role:profile.data?.role||"none",org:savedOrg,orgs:orgs.error?[]:orgs.data||[],memberships:myOrgs.error?legacyMembership(profile.data):myOrgs.data||[],assignments:myAssign.error?[]:myAssign.data||[],eventsLoaded:true,region_id:profile.data?.region_id||null,permissions:profile.data?.permissions??null,display_name:profile.data?.display_name||session.user.email,regions:regions.data||[],staff:staff.data||[],sponsorships:sponsorships.data||[],clickStats:clickStats.data||[],applications:applications.data||[],tags:tags.data||[],events:events.data||[],contacts:contacts.data||[],registrations:registrations.data||[],roster:rosterRows.data||[],campaigns:campaigns.data||[],fee_plans:feePlans.error?[]:feePlans.data||[],audit:(audit.data||[]).map(x=>({at:x.created_at,actor:auditActor(x.actor_id,staff.data),action:x.action,target:`${x.target_type}:${x.target_id||""}`}))};
+  const prev=state||{};  // 刷新時先保留上一份笨重資料（名單/會員/報名/贊助），背景抓好再換，避免閃空白
+  state={user_id:session.user.id,platform_permissions:pp,region_ids:Array.isArray(profile.data?.region_ids)?profile.data.region_ids:[],weeklySource:weeklySrc.data||null,role:profile.data?.role||"none",org:savedOrg,orgs:orgs.error?[]:orgs.data||[],memberships:myOrgs.error?legacyMembership(profile.data):myOrgs.data||[],assignments:myAssign.error?[]:myAssign.data||[],eventsLoaded:true,region_id:profile.data?.region_id||null,permissions:profile.data?.permissions??null,display_name:profile.data?.display_name||session.user.email,regions:regions.data||[],staff:staff.data||[],clickStats:clickStats.data||[],applications:applications.data||[],tags:tags.data||[],events:events.data||[],campaigns:campaigns.data||[],fee_plans:feePlans.error?[]:feePlans.data||[],audit:(audit.data||[]).map(x=>({at:x.created_at,actor:auditActor(x.actor_id,staff.data),action:x.action,target:`${x.target_type}:${x.target_id||""}`})),contacts:prev.contacts||[],registrations:prev.registrations||[],roster:prev.roster||[],sponsorships:prev.sponsorships||[]};
   showUser(profile.data?.display_name||session.user.email);
   $("#logoutBtn").hidden=state.role==="none";
+  // 笨重資料在背景抓，抓完才重畫（不擋輕量畫面）。只有最新一次（token 相符）的結果會套用。
+  const token=++heavyToken, money=canManageMoney(profile.data||{});
+  Promise.all([
+    fetchAllRows(()=>supabase.from("contacts_safe").select("*").order("last_interaction_at",{ascending:false}).order("id")),
+    fetchAllRows(()=>supabase.from("registrations").select("*").order("registered_at",{ascending:false}).order("id")),
+    fetchAllRows(()=>supabase.from("event_roster").select("*").order("registration_id")),
+    money ? fetchAllRows(()=>supabase.from("sponsorships").select("*").order("created_at",{ascending:false}).order("id")) : Promise.resolve({data:[]})
+  ]).then(([contacts,registrations,rosterRows,sponsorships])=>{
+    if(token!==heavyToken) return;  // 已有更新一次的載入，丟棄這次舊結果
+    state.contacts=contacts.data||[]; state.registrations=registrations.data||[]; state.roster=rosterRows.data||[]; state.sponsorships=sponsorships.error?[]:sponsorships.data||[];
+    heavyLoaded=true; render();
+  }).catch(()=>{ /* 背景載入失敗：保留現有資料、不改畫面，使用者可重新整理 */ });
 }
 
 // 快速更新（2026-12-30）：報名破千後，每個動作後都整包重抓（loadLiveData：所有活動＋會員＋全部報名＋名單）要 5-10 秒。
@@ -573,6 +591,7 @@ function regionOptions(selected,{withAll=false,withNone=false,only=null}={}){
 }
 
 function contacts(){
+  if(live&&!heavyLoaded) return `${pageHead("會員資料","")}<div class="empty">資料載入中…</div>`;
   // 2026-11-20：會員資料看全平台「會員資料查看」；有區域範圍的人只看範圍內（myContacts 已篩），區域下拉也只列範圍內
   const scope=regionScopeOf(who()), filter=query().get("region")||"", sortKey=CONTACT_SORTS.some(([k])=>k===query().get("sort"))?query().get("sort"):"member_no";
   const base=myContacts().filter(c=>!c.anonymized_at&&(!filter||(filter==="none"?!c.region_id:c.region_id===filter)));
@@ -669,10 +688,12 @@ async function regReviewBatch(eventId,status){
 const regKey=r=>r.registration_id||r.id;
 // 我能審核的名單列（範圍已由 roster() 過濾，再留下我能審的活動）
 function pendingRows(){ return roster().filter(r=>{ const e=state.events.find(ev=>ev.id===r.event_id); return e&&canReviewReg(e); }); }
-// 有勾「新報名通知」的活動 id
-function notifyEventIds(){ return new Set((state.events||[]).filter(e=>cleanForm(e.form||{}).notify_new).map(e=>e.id)); }
+// 有勾「新報名通知」的活動 id。notify_new 存檔時已由 cleanForm 清成布林，這裡直接讀旗標即可
+//（不要每次重畫都對每個活動跑整包 cleanForm——那是 render 的無謂負擔）。
+function notifyEventIds(){ return new Set((state.events||[]).filter(e=>e.form&&e.form.notify_new).map(e=>e.id)); }
 function pendingNow(){ return pendingTasks(pendingRows(),{notifyEvents:notifyEventIds()}); }
 function pendingPage(){
+  if(live&&!heavyLoaded) return `${pageHead("待處理","")}<div class="empty">資料載入中…</div>`;
   const p=pendingNow(), evOf=id=>state.events.find(e=>e.id===id)||{};
   const who2=r=>`${escapeHtml(r.name||"")} <small class="muted">${escapeHtml(r.member_no||"")}</small>`;
   const cancelItem=r=>`<li class="student-item"><div><strong>${escapeHtml(eventLabel(evOf(r.event_id)))}</strong><small>${who2(r)}・申請取消 ${r.cancel_requested_at?fmtDate(r.cancel_requested_at):""}</small></div><div class="actions" style="gap:6px"><button class="danger small" data-action="cancel-approve" data-id="${escapeHtml(regKey(r))}">核准取消</button><button class="secondary small" data-action="cancel-reject" data-id="${escapeHtml(regKey(r))}">駁回</button></div></li>`;
@@ -864,6 +885,7 @@ let reviewPick=new Set();  // 名單頁批次審核勾選
 function rosterPage(){
   const id=query().get("event"), e=eventsAllOrgs().find(x=>x.id===id);
   if(e&&!canRosterPageOf(e)) return `${pageHead("報名名單","這場活動只開放活動資訊，名單只有主辦單位與被指派的志工看得到。",`<a class="button secondary" href="#events">回活動管理</a>`)}`;
+  if(live&&!heavyLoaded) return `${pageHead("報名名單","")}<div class="empty">資料載入中…</div>`;
   if(!e) return `${pageHead("報名名單","找不到這場活動，可能已刪除。",`<a class="button secondary" href="#events">回免費活動管理</a>`)}`;
   if(rosterView.event!==id){ rosterView={event:id,q:"",status:"",pay:"",ans:"",review:""}; reviewPick=new Set(); }
   const form=cleanForm(e.form||{}), hasForm=formEnabled(form), qs=form.questions;
@@ -3165,6 +3187,7 @@ function sponsorBlock(contactId){
 }
 function sponsors(){
   if(!canManageMoney(viewer()))return pageHead("贊助紀錄","只有總管理與會計可以查看。");
+  if(live&&!heavyLoaded) return `${pageHead("贊助紀錄","")}<div class="empty">資料載入中…</div>`;
   const q=query(); const item=q.get("item")||""; const paid=q.get("paid")||"";
   const all=state.sponsorships||[]; const items=[...new Set(all.map(s=>s.item))].sort((a,b)=>b.localeCompare(a,"zh-Hant"));
   const list=all.filter(s=>(!item||s.item===item)&&(!paid||String(s.paid)===paid));
