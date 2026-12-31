@@ -1,4 +1,4 @@
-import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, matchFeePlan, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword, findEventByKey, mustReadUrls } from "./lib.js?v=20261206-51";
+import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, matchFeePlan, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword, findEventByKey, mustReadUrls } from "./lib.js?v=20261206-53";
 
 const config = window.CRM_CONFIG || {};
 const live = !config.demoMode && config.supabaseUrl && config.supabasePublishableKey;
@@ -669,7 +669,9 @@ async function regReviewBatch(eventId,status){
 const regKey=r=>r.registration_id||r.id;
 // 我能審核的名單列（範圍已由 roster() 過濾，再留下我能審的活動）
 function pendingRows(){ return roster().filter(r=>{ const e=state.events.find(ev=>ev.id===r.event_id); return e&&canReviewReg(e); }); }
-function pendingNow(){ return pendingTasks(pendingRows()); }
+// 有勾「新報名通知」的活動 id
+function notifyEventIds(){ return new Set((state.events||[]).filter(e=>cleanForm(e.form||{}).notify_new).map(e=>e.id)); }
+function pendingNow(){ return pendingTasks(pendingRows(),{notifyEvents:notifyEventIds()}); }
 function pendingPage(){
   const p=pendingNow(), evOf=id=>state.events.find(e=>e.id===id)||{};
   const who2=r=>`${escapeHtml(r.name||"")} <small class="muted">${escapeHtml(r.member_no||"")}</small>`;
@@ -681,9 +683,11 @@ function pendingPage(){
     const diff=rows.length?`<div style="margin-top:4px">${rows.map(c=>`<small class="muted" style="display:block">${escapeHtml(c.label)}：${escapeHtml(c.from)} → <strong>${escapeHtml(c.to)}</strong></small>`).join("")}</div>`:(le?"":`<small class="muted" style="display:block">（舊版修改，無法比對變更內容）</small>`);
     return `<li class="student-item"><div><strong>${escapeHtml(eventLabel(ev))}</strong><small>${who2(r)}・${by} ${r.edited_at?fmtDate(r.edited_at):""}</small>${diff}</div><div class="actions" style="gap:6px"><a class="secondary small" href="#roster?event=${encodeURIComponent(r.event_id)}">看名單</a><button class="small" data-action="edit-seen" data-id="${escapeHtml(regKey(r))}">標記已讀</button></div></li>`;
   };
+  const newItem=r=>`<li class="student-item"><div><strong>${escapeHtml(eventLabel(evOf(r.event_id)))}</strong><small>${who2(r)}・報名 ${r.registered_at?fmtDate(r.registered_at):""}</small></div><div class="actions" style="gap:6px"><a class="secondary small" href="#roster?event=${encodeURIComponent(r.event_id)}">看名單</a><button class="small" data-action="reg-seen" data-id="${escapeHtml(regKey(r))}">標記已看</button></div></li>`;
   return `<h2>待處理 ${p.count?`<span class="pill warn">${p.count}</span>`:""}</h2>
     <section class="card"><h3>取消申請（${p.cancels.length}）</h3>${p.cancels.length?`<p class="muted">核准＝真的取消並釋出名額；駁回＝保留這筆報名。只有「取消需審核」的活動才會進這裡。</p><ul class="student-list">${p.cancels.map(cancelItem).join("")}</ul>`:`<p class="muted">沒有待審核的取消申請。</p>`}</section>
-    <section class="card"><h3>修改報名資料（${p.edits.length}）</h3>${p.edits.length?`<p class="muted">學員改過報名資料，看過名單後可標記已讀。</p><ul class="student-list">${p.edits.map(editItem).join("")}</ul>`:`<p class="muted">沒有待確認的修改。</p>`}</section>`;
+    <section class="card"><h3>修改報名資料（${p.edits.length}）</h3>${p.edits.length?`<p class="muted">學員改過報名資料，看過名單後可標記已讀。</p><ul class="student-list">${p.edits.map(editItem).join("")}</ul>`:`<p class="muted">沒有待確認的修改。</p>`}</section>
+    <section class="card"><h3>新報名（${p.news.length}）</h3>${p.news.length?`<p class="muted">勾了「新報名通知」的活動，有學員自己線上報名就會出現，讓你掌握第一手。核對後可標記已看。 <button class="small secondary" data-action="reg-seen-all">全部標記已看</button></p><ul class="student-list">${p.news.map(newItem).join("")}</ul>`:`<p class="muted">沒有待看的新報名。（活動要在報名表單設定勾「新報名時在待處理通知」才會顯示。）</p>`}</section>`;
 }
 async function cancelDecide(regId,approve){
   const r=roster().find(x=>regKey(x)===regId); if(!r) return toast("找不到這筆報名");
@@ -707,6 +711,21 @@ async function markEditSeen(regId){
   if(live){ const {error}=await supabase.rpc("mark_registration_edit_seen",{p_registration_id:regId}); if(error) return toast("處理失敗："+error.message); await refreshOne(regId); }
   else { const reg=state.registrations.find(x=>x.id===regId); if(reg) reg.edit_seen_at=new Date().toISOString(); persist(); }
   render(); toast("已標記已讀");
+}
+// 新報名「標記已看」：單筆
+async function markRegSeen(regId){
+  const r=roster().find(x=>regKey(x)===regId); if(!r) return toast("找不到這筆報名");
+  const e=state.events.find(ev=>ev.id===r.event_id); if(!e||!canReviewReg(e)) return toast("沒有權限");
+  if(live){ const {error}=await supabase.rpc("mark_registrations_seen",{p_ids:[regId]}); if(error) return toast("處理失敗："+error.message); await refreshOne(regId); }
+  else { const reg=state.registrations.find(x=>x.id===regId); if(reg) reg.reg_seen_at=new Date().toISOString(); persist(); }
+  render(); toast("已標記已看");
+}
+// 新報名「全部標記已看」：把目前待看的新報名一次標完
+async function markRegSeenAll(){
+  const ids=pendingNow().news.map(r=>regKey(r)); if(!ids.length) return;
+  if(live){ const {error}=await supabase.rpc("mark_registrations_seen",{p_ids:ids}); if(error) return toast("處理失敗："+error.message); await loadLiveData(); }
+  else { const now=new Date().toISOString(); ids.forEach(id=>{ const reg=state.registrations.find(x=>x.id===id); if(reg) reg.reg_seen_at=now; }); persist(); }
+  render(); toast(`已標記 ${ids.length} 筆新報名已看`);
 }
 // 展示版模擬資料庫觸發器：課程已繳費就貼「課程名稱 已繳費」標籤（正式站由 tag_paid_course 處理）
 function tagPaidCourseDemo(r){
@@ -1809,12 +1828,12 @@ async function memberCall(payload){
 // 登入成功時記下「帳密學員」，之後學員頁改用 Supabase 登入憑證（同網域的工作人員登入不會被當成學員）。
 const STUDENT_FLAG="chaoren-student-login";
 // 帳密學員沒有綁 LINE，收不到 LINE 提醒
-const remindText=()=>studentMode()?"活動前請留意工作人員的通知":"活動前會透過 LINE 提醒你";
+const remindText=()=>studentMode()?"活動前請留意工作人員的通知":"活動前將透過 LINE 發送提醒";
 // 報名成功／已報名的提示內文（Rosanna 建議：加感謝詞；付費活動加繳費提醒。免費活動不提繳費。）
 function regThanksBody(event){
   let base;
-  if(!event||isFreeEvent(event)) base=`謝謝你完成報名 🙏 ${remindText()}。`;
-  else { const amt=event.fee_mode==="single"&&event.fee_amount!=null?amountText(event.fee_amount):""; base=`謝謝你完成報名 🙏 ${amt?`本活動費用 ${amt}，`:"本活動需繳費，"}報名後請依工作人員的通知完成繳費；${remindText()}。`; }
+  if(!event||isFreeEvent(event)) base=`謝謝您完成報名 🙏 ${remindText()}。`;
+  else { const amt=event.fee_mode==="single"&&event.fee_amount!=null?amountText(event.fee_amount):""; base=`謝謝您完成報名 🙏 ${amt?`本活動費用 ${amt}，`:"本活動需繳費，"}請依活動繳費資訊完成付款；${remindText()}。`; }
   // 第1區D：活動自訂完成訊息接在系統預設下面（跳脫後換行轉 <br>，避免 XSS；http/https 網址自動變連結）
   const custom=cleanDoneMessage(event?.done_message);
   const customHtml=escapeHtml(custom).replace(/\n/g,"<br>").replace(/(https?:\/\/[^\s<，。、）】」]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
@@ -2787,7 +2806,7 @@ function formEditor(e,sessionCount){
     <p class="muted">沒有設定時，報名頁和原本一樣（會員一鍵報名）。有設定時，會員報名要先回答題目。</p>
     <div class="form-grid">
       <input type="hidden" id="fFamilyMax" value="${f.family_max}"><!-- 2026-11-22 louis趙：拿掉「最多可幫幾位家人報名」欄位；保留原本的值 -->
-      <div class="field"><label class="check-line"><input type="checkbox" id="fInsurance" ${f.insurance?"checked":""}> 要投保資料（每人出生日期＋身分證必填）</label><label class="check-line"><input type="checkbox" id="fEmergency" ${f.emergency?"checked":""}> 緊急聯絡人必填</label><label class="check-line"><input type="checkbox" id="fWantAddr" ${f.want_address?"checked":""}> 要地址（報名時填，會寫回會員基本資料，只補空白、不覆蓋）</label></div>
+      <div class="field"><label class="check-line"><input type="checkbox" id="fInsurance" ${f.insurance?"checked":""}> 要投保資料（每人出生日期＋身分證必填）</label><label class="check-line"><input type="checkbox" id="fEmergency" ${f.emergency?"checked":""}> 緊急聯絡人必填</label><label class="check-line"><input type="checkbox" id="fWantAddr" ${f.want_address?"checked":""}> 要地址（報名時填，會寫回會員基本資料，只補空白、不覆蓋）</label><label class="check-line"><input type="checkbox" id="fNotifyNew" ${f.notify_new?"checked":""}> 新報名時在「待處理」通知（學員自己線上報名就會出現，看過可標記已看）</label></div>
     </div>
     <div id="questionRows">${f.questions.map((q,i)=>questionRow(q,i)).join("")}</div>
     <div class="actions"><button type="button" class="secondary" data-action="add-question">＋ 新增題目</button></div>
@@ -2832,7 +2851,7 @@ function readFormEditor(){
     const q={id:r.dataset.qid,label:get("label").value,type:get("type").value,per:get("per").value,options:get("options").value,help:get("help").value,required:get("required").checked};
     if(get("when_on").checked&&i>0) q.when={q:rows[i-1].dataset.qid,is:get("when_is").value.trim()};
     return q; });
-  return cleanForm({questions,family_max:$("#fFamilyMax")?.value,insurance:$("#fInsurance")?.checked,emergency:$("#fEmergency")?.checked,want_address:$("#fWantAddr")?.checked});
+  return cleanForm({questions,family_max:$("#fFamilyMax")?.value,insurance:$("#fInsurance")?.checked,emergency:$("#fEmergency")?.checked,want_address:$("#fWantAddr")?.checked,notify_new:$("#fNotifyNew")?.checked});
 }
 function addSessionRow(){
   const box=$("#sessionRows"), last=[...box.children].at(-1), get=n=>last?.querySelector(`[name=${n}]`).value||"";
@@ -3403,6 +3422,8 @@ async function onClick(event){
   if(action==="cancel-approve") return cancelDecide(btn.dataset.id,true);
   if(action==="cancel-reject") return cancelDecide(btn.dataset.id,false);
   if(action==="edit-seen") return markEditSeen(btn.dataset.id);
+  if(action==="reg-seen") return markRegSeen(btn.dataset.id);
+  if(action==="reg-seen-all") return markRegSeenAll();
   if(action==="reg-edit-staff") return regEditStaffForm(btn.dataset.id,btn.dataset.event);
   if(action==="confirm-reg-edit-staff") return submitRegEditStaff();
   if(action==="quick-register") return quickRegister(btn);

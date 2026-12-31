@@ -1012,13 +1012,20 @@ export function historyStatus(reg = {}, now = new Date()) {
   return end && new Date(end) < now ? "absent" : "registered";
 }
 
-// 後台「待處理」：取消待審（有 cancel_requested_at、還沒真的取消）＋ 有未讀修改（edited_at 比 edit_seen_at 新）。
+// 後台「待處理」：取消待審（有 cancel_requested_at、還沒真的取消）＋ 有未讀修改（edited_at 比 edit_seen_at 新）
+//   ＋ 新報名未讀（只對 opts.notifyEvents 裡的活動、學員自己線上報名 line/web/family、未取消、沒看過或報名比已看新）。
 // rows 來自 event_roster（正式站）或 state.registrations（展示版），兩者欄位名相同。取消待審優先，不重複列入修改。
-export function pendingTasks(rows = []) {
+// opts.notifyEvents：有勾「新報名通知」的活動 id（Set 或陣列）；沒給＝不算新報名（向後相容）。
+export function pendingTasks(rows = [], opts = {}) {
+  const notify = opts.notifyEvents instanceof Set ? opts.notifyEvents : new Set(opts.notifyEvents || []);
+  const SELF_SOURCES = new Set(["line", "web", "family"]);
   const cancels = rows.filter(r => r.cancel_requested_at && !r.cancelled_at);
   const edits = rows.filter(r => r.edited_at && !r.cancelled_at && !r.cancel_requested_at
     && (!r.edit_seen_at || new Date(r.edited_at) > new Date(r.edit_seen_at)));
-  return { cancels, edits, count: cancels.length + edits.length };
+  const news = rows.filter(r => notify.has(r.event_id) && !r.cancelled_at && !r.cancel_requested_at
+    && SELF_SOURCES.has(r.source)
+    && (!r.reg_seen_at || (r.registered_at && new Date(r.registered_at) > new Date(r.reg_seen_at))));
+  return { cancels, edits, news, count: cancels.length + edits.length + news.length };
 }
 
 // 沒有 LINE 的學員用帳號密碼登入：Email 帳號直接用；手機帳號（+886912345678）轉成不會收信的登入 Email。
@@ -1254,7 +1261,7 @@ export function cleanForm(form = {}) {
     if (!src || !["single", "yesno"].includes(src.type) || !questionOptions(src).includes(q.when.is) || src.per !== q.per) delete q.when;
   });
   const familyMax = Math.max(0, Math.min(L.family, Math.floor(Number(form?.family_max) || 0)));
-  return { questions, family_max: familyMax, insurance: Boolean(form?.insurance), emergency: Boolean(form?.emergency), want_address: Boolean(form?.want_address) };
+  return { questions, family_max: familyMax, insurance: Boolean(form?.insurance), emergency: Boolean(form?.emergency), want_address: Boolean(form?.want_address), notify_new: Boolean(form?.notify_new) };
 }
 
 // 這場活動有沒有用到問卷或家庭報名（沒有就維持原本的一鍵報名）
