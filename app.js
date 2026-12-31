@@ -2356,6 +2356,22 @@ function demoStaff(action,payload){
   if(action==="update"){ const s=state.staff.find(x=>x.id===payload.user_id); if(s.id===state.as&&(payload.active===false||(payload.role&&payload.role!=="admin"))) return {error:"不能停用或降級自己的帳號，避免沒有總管理"}; Object.assign(s,{...(payload.role?{role:payload.role,region_id:payload.role==="region_lead"?payload.region_id:null}:{}),...("permissions" in payload?{permissions:(payload.role||s.role)==="admin"?null:payload.permissions}:{}),...(typeof payload.active==="boolean"?{active:payload.active}:{})}); persist(); return {ok:true}; }
   if(action==="delete"){ const s=state.staff.find(x=>x.id===payload.user_id); if(!s) return {error:"找不到這位工作人員"}; if(s.id===state.as) return {error:"不能刪除自己的帳號"}; if(payload.confirm_name!==s.display_name) return {error:"姓名不符，未刪除"}; if(s.role==="admin"&&s.active&&state.staff.filter(x=>x.role==="admin"&&x.active).length<=1) return {error:"至少要留一位使用中的總管理"}; state.staff=state.staff.filter(x=>x!==s); persist(); return {ok:true}; }
 }
+let usersQuery="";  // 使用者管理的姓名搜尋字（只篩畫面，不重抓）
+// 工作人員是否符合搜尋：比對姓名、Email、對應會員編號（去空白、不分大小寫）
+function staffMatchesQuery(s,q){
+  if(!q) return true;
+  const norm=x=>String(x||"").toLowerCase().replace(/\s+/g,"");
+  const m=memberByEmail(s.email);
+  return [s.display_name,s.email,m?.member_no].map(norm).some(h=>h.includes(norm(q)));
+}
+// 只重畫表身：搜尋時輸入框不失焦、按鈕的 data-action 照常運作
+function fillStaffTbody(){
+  const tb=$("#staffTbody"); if(!tb) return;
+  const status=s=>!s.active?"<span class='pill off'>已停用</span>":s.invited_pending?"<span class='pill warn'>等待設定密碼</span>":"<span class='pill'>使用中</span>";
+  const list=(state.staffList||[]).filter(s=>staffMatchesQuery(s,usersQuery));
+  if(!list.length){ tb.innerHTML=`<tr><td colspan="6" class="muted" style="padding:16px">找不到符合「${escapeHtml(usersQuery)}」的工作人員</td></tr>`; return; }
+  tb.innerHTML=list.map(s=>{ const m=memberByEmail(s.email); return `<tr><td>${escapeHtml(s.display_name)}${m?`<br><small class="muted">會員 ${escapeHtml(m.member_no||"")}・姓名已同步</small>`:""}</td><td>${escapeHtml(s.email||"")}</td><td>${s.role==="admin"?"總管理":"工作人員"}</td><td>${s.role==="admin"?"三個單位全部":orgRolesLabel(s.user_id)}</td><td>${status(s)}</td><td class="row-actions"><button class="secondary" data-action="staff-edit" data-id="${s.user_id}">修改</button><button class="secondary" data-action="staff-reset" data-id="${s.user_id}">${s.invited_pending?"重新產生邀請":"重設密碼連結"}</button></td></tr>`; }).join("");
+}
 async function loadStaffList(){
   if(!isAdmin()) return;
   const area=$("#staffArea"); if(!area) return;
@@ -2363,8 +2379,10 @@ async function loadStaffList(){
   const res=await callStaff("list"); if(!$("#staffArea")) return;
   if(res.error){ $("#staffArea").innerHTML=`<div class="notice">${escapeHtml(res.error)}</div>`; return; }
   state.staffList=res.staff; await loadOrgMembers(); if(!$("#staffArea")) return;
-  const status=s=>!s.active?"<span class='pill off'>已停用</span>":s.invited_pending?"<span class='pill warn'>等待設定密碼</span>":"<span class='pill'>使用中</span>";
-  $("#staffArea").innerHTML=`<div class="table-wrap"><table><thead><tr><th>姓名</th><th>Email</th><th>帳號</th><th>各單位權限</th><th>狀態</th><th></th></tr></thead><tbody>${res.staff.map(s=>{ const m=memberByEmail(s.email); return `<tr><td>${escapeHtml(s.display_name)}${m?`<br><small class="muted">會員 ${escapeHtml(m.member_no||"")}・姓名已同步</small>`:""}</td><td>${escapeHtml(s.email||"")}</td><td>${s.role==="admin"?"總管理":"工作人員"}</td><td>${s.role==="admin"?"三個單位全部":orgRolesLabel(s.user_id)}</td><td>${status(s)}</td><td class="row-actions"><button class="secondary" data-action="staff-edit" data-id="${s.user_id}">修改</button><button class="secondary" data-action="staff-reset" data-id="${s.user_id}">${s.invited_pending?"重新產生邀請":"重設密碼連結"}</button></td></tr>`+""; }).join("")}</tbody></table></div>`;
+  $("#staffArea").innerHTML=`<div class="field" style="max-width:340px;margin:0 0 12px"><input id="userSearch" type="search" placeholder="搜尋姓名、Email 或會員編號" value="${escapeHtml(usersQuery)}" autocomplete="off"></div>
+    <div class="table-wrap"><table><thead><tr><th>姓名</th><th>Email</th><th>帳號</th><th>各單位權限</th><th>狀態</th><th></th></tr></thead><tbody id="staffTbody"></tbody></table></div>`;
+  fillStaffTbody();
+  const si=$("#userSearch"); if(si) si.addEventListener("input",e=>{ usersQuery=e.target.value; fillStaffTbody(); });
 }
 // 工作人員與會員以 Email 對應（不分大小寫）；資料庫會自動把工作人員名稱同步成會員姓名
 // 邀請工作人員：輸入顯示名稱時，從有 Email 的會員找同名的人帶入 Email（同名多位就不自動帶）
