@@ -452,6 +452,49 @@ function legacyMembership(p){
   if(!p||p.role==="admin"||!ORG_ROLE_PERMS[p.role]) return [];
   return [{org_id:"chaoren",role:p.role,permissions:Array.isArray(p.permissions)?p.permissions.filter(x=>x!=="sponsors"):null,region_id:p.region_id||null}];
 }
+// ───── 新年裝飾（農曆春節・丁未羊年）：只動這一段，好拆；不改 styles.css ─────
+// 顯示窗：到 2027-02-22（元宵後）自動消失；使用者可按 ✕ 關掉（記在本機）。只出現在後台桌面與學員報名頁。
+const NY_KEY="ny2027_hide";
+const NY_UNTIL=new Date("2027-02-22T23:59:59+08:00");
+function nyActive(){ try{ if(localStorage.getItem(NY_KEY)) return false; }catch{} return new Date()<=NY_UNTIL; }
+function nyStyleOnce(){
+  if(document.getElementById("ny-style")) return;
+  const css=`
+.ny-banner{position:relative;margin:0 0 20px;padding:16px 46px 16px 20px;border-radius:14px;
+  background:linear-gradient(135deg,#b3122a 0%,#8c0f22 55%,#7a0c1d 100%);
+  color:#fff6e6;box-shadow:0 10px 30px rgba(140,15,34,.28);border:1px solid #e8c877;overflow:hidden;
+  animation:ny-in .5s ease both}
+.ny-banner::before{content:"";position:absolute;inset:0;pointer-events:none;background:
+  radial-gradient(circle at 12% 30%,rgba(232,200,119,.22),transparent 40%),
+  radial-gradient(circle at 88% 70%,rgba(232,200,119,.18),transparent 42%)}
+.ny-row{display:flex;align-items:center;gap:14px;position:relative;z-index:1;flex-wrap:wrap}
+.ny-lanterns{font-size:30px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3));
+  transform-origin:top center;animation:ny-sway 3.2s ease-in-out infinite}
+.ny-text{flex:1;min-width:200px}
+.ny-title{font-family:"Noto Serif TC",serif;font-size:21px;font-weight:800;letter-spacing:2px;color:#ffe9b0;margin:0}
+.ny-sub{margin:3px 0 0;font-size:13px;color:#ffe9c2;opacity:.92}
+.ny-close{position:absolute;top:8px;right:10px;z-index:2;background:rgba(255,255,255,.14);color:#fff;
+  border:0;border-radius:999px;width:28px;height:28px;font-size:16px;line-height:1;padding:0;cursor:pointer}
+.ny-close:hover{background:rgba(255,255,255,.28)}
+@keyframes ny-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes ny-sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@media(max-width:820px){.ny-title{font-size:18px}.ny-lanterns{font-size:24px}}
+@media(prefers-reduced-motion:reduce){.ny-lanterns,.ny-banner{animation:none}}`;
+  const st=document.createElement("style"); st.id="ny-style"; st.textContent=css; document.head.appendChild(st);
+}
+function nyBanner(){
+  return `<div class="ny-banner" role="note" aria-label="新年祝福">
+    <button type="button" class="ny-close" data-action="ny-hide" aria-label="關閉新年祝福">✕</button>
+    <div class="ny-row">
+      <span class="ny-lanterns" aria-hidden="true">🏮🧧🏮</span>
+      <div class="ny-text">
+        <p class="ny-title">恭賀新禧・丁未羊年 🐏</p>
+        <p class="ny-sub">晁人文鼎協會　敬祝　平安喜樂・萬事如意</p>
+      </div>
+    </div>
+  </div>`;
+}
+
 function render(){
   const name=route();
   if(!IS_ADMIN&&!PUBLIC_ROUTES.includes(name)){ location.replace(ADMIN_HOME+location.hash); return; }
@@ -484,6 +527,7 @@ function render(){
   if(live&&name==="register"&&!state.eventsLoaded&&!STAFF_ROLES.includes(state.role)){ $("#app").innerHTML="<div class='empty'>載入活動中…</div>"; loadPublicEvent().then(render); return; }
   const views={dashboard,events,courses,roster:rosterPage,pending:pendingPage,contacts,tags:tagsPage,checkin,messages,governance,users,register,login,me,"myevents":me,checkinarea:checkinArea,scan,import:importPage,sponsors,weekly,"set-password":setPassword,signin,activate,apply,applications,manual:manualPage};
   $("#app").innerHTML=(views[name]||dashboard)();
+  if(nyActive()&&(name==="dashboard"||name==="register")){ nyStyleOnce(); $("#app").insertAdjacentHTML("afterbegin",nyBanner()); }
   if(name==="me"||name==="myevents")loadMe();
   if(name==="checkinarea")loadCheckinArea();
   if(name==="roster"){ filterRoster(); const k=kindOf(state.events.find(e=>e.id===query().get("event"))); document.querySelector(`.sidebar a[data-route="${KIND_ROUTES[k]}"]`)?.classList.add("active"); }
@@ -3434,6 +3478,7 @@ async function onClick(event){
   if(action==="read-image"){ const u=btn.dataset.url; if(!safeDmUrl(u)) return; const i=btn.dataset.mr; document.querySelectorAll(`.must-read-chk[data-mr="${i}"]`).forEach(c=>{c.disabled=false;}); return modal(`<img class="dm-full" src="${escapeHtml(u)}" alt="活動須知"><div class="actions" style="margin-top:12px"><button type="button" class="secondary" data-action="close-modal">我已閱讀，關閉</button></div>`); }
   if(action==="download-qr") return download("報到QRCode.svg",$(".qr-big").innerHTML,"image/svg+xml");
   if(action==="download-share-qr") return downloadShareQr();
+  if(action==="ny-hide"){ try{ localStorage.setItem(NY_KEY,"1"); }catch{} return render(); }
   if(action==="edit-contact") return contactForm(btn.dataset.id);
   if(action==="reveal-nid") return revealNationalId(btn.dataset.id);
   if(action==="toggle-checkin") return toggleCheckin(btn.dataset.id);
