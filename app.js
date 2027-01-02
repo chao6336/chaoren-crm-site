@@ -1,4 +1,4 @@
-import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, amountText, planFee, plansForEvent, matchFeePlan, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword, findEventByKey, mustReadUrls } from "./lib.js?v=20261206-53";
+import { SPONSORSHIPS_ENABLED, ROLE_LABELS, GENDERS, CITIES, visibleContact, eventState, eventSessions, seriesOf, eventLabel, eventImages, cleanDoneMessage, shareUrl, isEventId, shareSlugError, normalizeSlug, isShareSlug, isPaidStatus, campaignEligible, toCsv, dashboardStats, ageFrom, maskNationalId, isValidNationalId, scopeContacts, scopeRegistrations, canManageEvents, canBrowseMembers, rosterFor, checkinWindow, checkinProblem, checkinAreaOpen, checkinAudienceAllows, findLegacyContact, ATTENDANCE_LABELS, IMPORT_FIELDS, guessColumns, prepareImportRow, sponsorshipSummary, toCsv as rowsToCsv, COUNTRY_CODES, normalizePhone, displayPhone, splitPhone, outdoorLeadTags, snsAttribution, eventTagsAfterCheckin, eventTagName, checkProfile, historyStatus, pendingTasks, studentAuthEmail, checkNewPassword, weekStart, weeklyReport, addUtm, LINK_RE, canHandlePayments, canManageMoney, canCheckin, PERMS, ROLE_PERMS, permsOf, permsToSave, feeAmount, isFreeEvent, feeModeOf, feeDisplay, maxInstallments, installmentEach, amountText, planFee, plansForEvent, matchFeePlan, cleanFeePlan, courseTagsAfterPayment, tagExpiryLabel, tagExpiresAt, parseValidDays, parseTagNames, tagPickerOptions, TAG_PICK_MAX, filterTags, parseTagCsv, matchContactsByKeys, ORGS, ORG_ROLE_LABELS, ORG_PERMS, ORG_ROLE_PERMS, VISIBILITY_LABELS, eventOrg, membershipOf, orgPermsOf, hasOrgPerm, canSeeEventRoster, canCheckinEvent, canManageEventOf, canPayEvent, canPayRegistration, eventsInOrgView, assignedEvents, orgsOf, orgViewer, defaultAssignmentExpiry, orgPermsToSave, rosterForEvents, assignmentFor, canAssignIn, PLATFORM_PERMS, cleanPlatformPerms, hasPlatformPerm, CAMPAIGN_STATUS_LABELS, canWriteCampaign, canUseMessages, campaignAudiences, canDraftForEvent, canEditCampaign, canSendCampaign, canRejectCampaign, QUESTION_TYPES, cleanForm, formEnabled, questionOptions, visibleQuestions, checkAnswers, answerText, RELATIONS, checkFamilyMember, checkRegistrantExtra, groupRoster, filterByAnswer, IMPORT_EXTRA_FIELDS, guessFormColumns, prepareImportAnswers, regionScopeOf, canCheckinRegistration, rosterScopeFor, platformUiKeys, platformPermsToSave, checkinArchived, CONTACT_SORTS, sortContacts, recentRegistrations, defaultStudentPassword, findEventByKey, mustReadUrls } from "./lib.js?v=20261206-57";
 
 const config = window.CRM_CONFIG || {};
 const live = !config.demoMode && config.supabaseUrl && config.supabasePublishableKey;
@@ -654,7 +654,7 @@ function tagPills(tags=[],limit=3){ const shown=tags.slice(0,limit).map(t=>`<spa
 // 報名的繳費狀態（payment_status：pending 未繳、paid 已繳、installment 分期繳費、free 免費、refunded 已退款）
 // 分期繳費和已繳費同樣算「已繳」（課程已繳費標籤、名單已繳人數），見 lib.js isPaidStatus
 const PAY_LABELS={pending:"未繳費",paid:"已繳費",installment:"分期繳費",free:"免費",refunded:"已退款"};
-const payLabel=r=>`<span class="pill${isPaidStatus(r.payment_status)||r.payment_status==="free"?"":" warn"}">${PAY_LABELS[r.payment_status]||"未繳費"}</span>`;
+const payLabel=r=>`<span class="pill${isPaidStatus(r.payment_status)||r.payment_status==="free"?"":" warn"}">${PAY_LABELS[r.payment_status]||"未繳費"}</span>${Number(r.installments)>=2?`<span class="pill" style="margin-left:4px" title="學員報名時選的分期期數，實際繳費由工作人員確認">學員想分 ${Math.floor(Number(r.installments))} 期</span>`:""}`;
 // 名單裡按「繳費」：只選繳費狀態（2026-11-15 起不再記錄金額、繳費日期、收據／發票編號），儲存後回到名單（不提供一鍵切換，避免誤按）
 function regPayForm(regId,eventId){
   const r=roster().find(x=>(x.registration_id||x.id)===regId); if(!r||!canPayReg(state.events.find(e=>e.id===r.event_id),r)) return;
@@ -886,6 +886,7 @@ function exportRoster(ids){
     return {_r:r,event:eventLabel(e),event_date:e.starts_at?fmtDate(e.starts_at):"",member_no:r.member_no||c.member_no||"",name:r.name||c.name||"",gender:c.gender||"",region:r.region_name||regionName(c.region_id),city:c.residence_city||"",
       phone:phoneOk()&&c.phone&&!String(c.phone).includes("*")?displayPhone(c.phone):(r.phone_last3?`***${r.phone_last3}`:""),email:fullPii()?(c.email||""):"",
       status:r.cancelled_at?"已取消":status[r.attendance_status]||r.attendance_status||"",pay:free?"免費":PAY_LABELS[r.payment_status]||"未繳費",
+      installments:Number(r.installments)>=2?`分 ${Math.floor(Number(r.installments))} 期`:"",
       fee_plan:feeModeOf(e)==="plans"?(r.fee_plan_name||""):"",fee_amount:feeModeOf(e)==="plans"&&r.amount!=null?amountText(r.amount):"",
       registered_at:r.registered_at?fmtDate(r.registered_at):"",checked_in_at:r.checked_in_at?fmtDate(r.checked_in_at):""}; }));
   if(!rows.length) return toast(multi?"勾選的場次都還沒有人報名":"這場活動還沒有人報名");
@@ -900,7 +901,7 @@ function exportRoster(ids){
     extra.push(["與報名人關係","relation"],["由誰報名","registrant"],...(form.emergency?[["緊急聯絡人","emergency"],["緊急聯絡電話","emergency_phone"]]:[]),...qs.map(q=>[q.label,"a_"+q.id]));
   }
   // 2026-11-15 起只看繳費狀態，不匯出金額、繳費日期、收據
-  const cols=[...(multi?[["活動／課程","event"],["活動日期","event_date"]]:[]),["會員編號","member_no"],["姓名","name"],["性別","gender"],["區域","region"],["居住縣市","city"],["手機","phone"],...(fullPii()?[["Email","email"]]:[]),["狀態","status"],...(list.every(isFreeEvent)?[]:[["繳費","pay"]]),...(list.some(e=>feeModeOf(e)==="plans")?[["費用方案","fee_plan"],["應繳金額","fee_amount"]]:[]),["報名時間","registered_at"],["報到時間","checked_in_at"],...extra];
+  const cols=[...(multi?[["活動／課程","event"],["活動日期","event_date"]]:[]),["會員編號","member_no"],["姓名","name"],["性別","gender"],["區域","region"],["居住縣市","city"],["手機","phone"],...(fullPii()?[["Email","email"]]:[]),["狀態","status"],...(list.every(isFreeEvent)?[]:[["繳費","pay"]]),...(list.some(e=>maxInstallments(e)>=2)?[["學員想分期","installments"]]:[]),...(list.some(e=>feeModeOf(e)==="plans")?[["費用方案","fee_plan"],["應繳金額","fee_amount"]]:[]),["報名時間","registered_at"],["報到時間","checked_in_at"],...extra];
   const name=multi?`報名名單_${list.length}場_${localToday()}.csv`:`報名名單_${eventLabel(list[0]).replace(/[\/:*?"<>|]/g,"_")}_${String(list[0].starts_at||"").slice(0,10)}.csv`;
   download(name,rowsToCsv(rows,cols),"text/csv;charset=utf-8"); toast(`已匯出 ${rows.length} 筆`);
 }
@@ -1532,7 +1533,7 @@ function register(){
     :`<h2>活動資訊</h2><div class="kpi-line"><span>時間</span><strong>${eventWhen(event)}</strong></div>${event.location?`<div class="kpi-line"><span>地點</span><strong>${escapeHtml(event.location)}</strong></div>`:""}<div class="kpi-line"><span>費用</span><strong>${escapeHtml(feeDisplay(event))}</strong></div>${event.registration_deadline?`<div class="kpi-line"><span>報名截止</span><strong>${fmtDate(event.registration_deadline)}</strong></div>`:""}`);
   const tracking=["utm_source","utm_medium","utm_campaign","utm_content"].map(k=>`<input type="hidden" name="${k}" value="${escapeHtml(q.get(k)||"")}">`).join("");
   const outdoorFields=outdoor?`<input type="hidden" name="campaign_type" value="outdoor"><input type="hidden" name="lead_city" value="${escapeHtml(leadCity)}"><input type="hidden" name="source_theme" value="${escapeHtml(sourceTheme)}"><div class="field full"><label>你是從哪裡認識我們？</label><select name="contact_mode"><option ${contactMode==="正式參加者"?"selected":""}>正式參加者</option><option ${contactMode==="現場圍觀者"?"selected":""}>現場圍觀者</option><option ${contactMode==="親友介紹"?"selected":""}>親友介紹</option></select></div><div class="field full"><h3>30 秒自我狀態了解</h3><p class="muted">這不是醫療診斷，只協助你了解最近的狀態。</p></div><div class="field full"><label>最近是否難入睡、睡不飽或醒來仍疲累？</label><select name="sleep_issue" required><option value="">請選擇</option><option>經常</option><option>偶爾</option><option>很少</option></select></div><div class="field full"><label>最近是否容易緊繃、煩躁或腦袋停不下來？</label><select name="stress_issue" required><option value="">請選擇</option><option>經常</option><option>偶爾</option><option>很少</option></select></div><label class="field full"><span><input type="checkbox" name="weekly_practice_interest"> 我願意每週留一小段時間練習放鬆。</span></label><label class="field full"><span><input type="checkbox" name="online_trial_interest" checked> 我想預約免費、限額的新手線上體驗課。</span></label>`:"";
-  return `${demoLinePicker()}${pageHead(escapeHtml(multi?event.title:eventLabel(event)),event.theme?`<span class="ev-desc">${escapeHtml(event.theme)}</span>`:"")}<section class="two-col"><article class="card">${info}${mustReadConfirm(imgEvent)}<details class="share-box"><summary>分享這個活動</summary><p class="muted" style="margin-top:8px">分享報名 QR Code${multi?"（所有場次共用這一張）":""}</p><div id="qr" aria-label="活動報名 QR Code"></div><div class="link-box"><input id="linkText" readonly aria-label="報名網址" value="${escapeHtml(shareLink(event))}"><button type="button" class="secondary small" data-action="copy-link">複製</button></div><div class="actions" style="margin-top:8px"><button type="button" class="secondary small" data-action="download-share-qr">下載 QR 圖檔</button></div></details></article><article class="card" id="regAction">${registerAction(event,sessions,`<form id="registrationForm">${multi?"":`<input type="hidden" name="event_id" value="${event.id}">`}${tracking}<div class="form-grid">${multi?sessionPicker(sessions):""}<div class="field"><label>姓名 *</label><input name="name" required maxlength="40"></div>${phoneField("手機","",{required:true,autocomplete:"tel"})}${genderField()}${cityField()}<div class="field full"><label>Email</label><input name="email" type="email"></div>${outdoorFields}${planPicker(event)}${useRegForm(event,sessions)?regFormBlock(event,{guest:true}):""}<label class="field full"><span><input type="checkbox" name="privacy" required> 我已閱讀並同意<a href="${STUDENT_HOME}privacy.html" target="_blank">個資告知</a>，資料僅用於活動與會員服務。</span></label><label class="field full"><span><input type="checkbox" name="marketing"> 我同意接收後續活動與課程訊息，可隨時撤回。</span></label><button class="field full" type="submit">使用 LINE 身分送出報名</button></div></form>`)}</article></section>`;
+  return `${demoLinePicker()}${pageHead(escapeHtml(multi?event.title:eventLabel(event)),event.theme?`<span class="ev-desc">${escapeHtml(event.theme)}</span>`:"")}<section class="two-col"><article class="card">${info}${mustReadConfirm(imgEvent)}<details class="share-box"><summary>分享這個活動</summary><p class="muted" style="margin-top:8px">分享報名 QR Code${multi?"（所有場次共用這一張）":""}</p><div id="qr" aria-label="活動報名 QR Code"></div><div class="link-box"><input id="linkText" readonly aria-label="報名網址" value="${escapeHtml(shareLink(event))}"><button type="button" class="secondary small" data-action="copy-link">複製</button></div><div class="actions" style="margin-top:8px"><button type="button" class="secondary small" data-action="download-share-qr">下載 QR 圖檔</button></div></details></article><article class="card" id="regAction">${registerAction(event,sessions,`<form id="registrationForm">${multi?"":`<input type="hidden" name="event_id" value="${event.id}">`}${tracking}<div class="form-grid">${multi?sessionPicker(sessions):""}<div class="field"><label>姓名 *</label><input name="name" required maxlength="40"></div>${phoneField("手機","",{required:true,autocomplete:"tel"})}${genderField()}${cityField()}<div class="field full"><label>Email</label><input name="email" type="email"></div>${outdoorFields}${planPicker(event)}${installmentPicker(event)}${useRegForm(event,sessions)?regFormBlock(event,{guest:true}):""}<label class="field full"><span><input type="checkbox" name="privacy" required> 我已閱讀並同意<a href="${STUDENT_HOME}privacy.html" target="_blank">個資告知</a>，資料僅用於活動與會員服務。</span></label><label class="field full"><span><input type="checkbox" name="marketing"> 我同意接收後續活動與課程訊息，可隨時撤回。</span></label><button class="field full" type="submit">使用 LINE 身分送出報名</button></div></form>`)}</article></section>`;
 }
 
 // 報名頁右側：先用 LINE 確認身分。會員一鍵報名（不用再填資料）、已報名顯示狀態與取消；不是會員才顯示報名表。
@@ -1554,6 +1555,24 @@ function planPicker(event){
   const plans=plansForEvent(state.fee_plans,event);
   if(!plans.length) return `<div class="notice">這個活動的費用方案還在設定中，請稍後再報名或洽工作人員。</div>`;
   return `<div class="field full"><label>費用方案 *</label><div class="plan-picker">${plans.map(p=>{const full=planSoldOut(p);return `<label class="plan-opt${full?" sold-out":""}"><input type="radio" name="fee_plan" value="${p.id}" data-amount="${p.amount}" data-action="plan-pick" ${full?"disabled":""}><span>${escapeHtml(p.name)}${p.eligibility?`<br><small class="muted">${escapeHtml(p.eligibility)}</small>`:""}${full?`<br><small class="muted">名額已滿</small>`:""}</span><span class="plan-amt">${amountText(p.amount)||"NT$0"}</span></label>`}).join("")}</div><div class="fee-due" data-fee-due></div></div>`;
+}
+// 報名頁的分期繳費選單：只有單一費用、金額>0、後台設了可分期（≥2）才顯示。
+// 每個選項顯示每期約多少；學員選的期數會跟著報名一起送出、存進報名紀錄。
+function installmentPicker(event){
+  const n=maxInstallments(event);
+  if(n<2) return "";
+  const amt=feeAmount(event)||0;
+  const opts=Array.from({length:n},(_,i)=>i+1).map(i=>{
+    const label=i===1?`一次繳清（${amountText(amt)}）`:`分 ${i} 期（每期約 ${amountText(installmentEach(amt,i))}）`;
+    return `<label class="radio-pill"><input type="radio" name="installments" value="${i}" ${i===1?"checked":""}> ${label}</label>`;
+  }).join("");
+  return `<div class="field full"><label>繳費方式</label><div class="fee-modes">${opts}</div><small class="muted">實際繳費時間與方式，報名後由工作人員與你確認。</small></div>`;
+}
+// 讀出學員選的期數（沒有分期選單時＝1，一次繳清）
+function pickedInstallments(scope){
+  const el=(scope||document).querySelector("[name=installments]:checked");
+  const v=el?Math.floor(Number(el.value)):1;
+  return Number.isFinite(v)&&v>=1?Math.min(6,v):1;
 }
 // 即時顯示應繳：單場＝方案金額；多場＝方案金額×勾選場數（依場次計費）
 function updateFeeDue(el){
@@ -1579,17 +1598,18 @@ function registerAction(event,sessions,formHtml){
     const famNote=(m.family||[]).length?`<p class="muted">取消報名只會取消你自己；家人要取消請洽工作人員。</p>`:"";
     if(m.registered&&!m.editing) return `<h2>會員報名</h2><div class="notice">${registeredNotice(event,m.name)}</div>${regFormSummary(event,m)}${famNote}<div class="actions" style="margin-top:14px"><a class="button" href="#myevents">查看我的報名資料</a>${eventState(event)==="報名中"&&!m.cancelPending?`<button class="secondary" data-action="edit-reg-form">修改報名資料</button>`:""}${cancelCtrl}</div>`;
     if(regBlocked) return `<h2>報名</h2><div class="notice">目前${eventState(event)}，暫停接受報名。</div>`;
-    return `<h2>${m.registered?"修改報名資料":"會員報名"}</h2>${m.registered?"":wlNote}<p>${escapeHtml(m.name)}，你已經是會員，基本資料不用再填。</p><form id="regFormMember" data-event="${event.id}"><div class="form-grid">${m.registered?"":planPicker(event)}${regFormBlock(event,{contact:m.contact||{},answers:m.answers||{},familyNow:m.family||[]})}<button class="big field full" type="submit">${m.registered?"更新報名資料":"送出報名"}</button>${m.registered?`<button type="button" class="secondary field full" data-action="cancel-edit-reg-form">取消修改</button>`:""}</div></form>`;
+    return `<h2>${m.registered?"修改報名資料":"會員報名"}</h2>${m.registered?"":wlNote}<p>${escapeHtml(m.name)}，你已經是會員，基本資料不用再填。</p><form id="regFormMember" data-event="${event.id}"><div class="form-grid">${m.registered?"":planPicker(event)}${m.registered?"":installmentPicker(event)}${regFormBlock(event,{contact:m.contact||{},answers:m.answers||{},familyNow:m.family||[]})}<button class="big field full" type="submit">${m.registered?"更新報名資料":"送出報名"}</button>${m.registered?`<button type="button" class="secondary field full" data-action="cancel-edit-reg-form">取消修改</button>`:""}</div></form>`;
   }
   if(sessions.length>1&&m.status==="member"){
     const mine=m.regIds||new Set(), regd=sessions.filter(s=>mine.has(s.id)), canPick=sessions.some(s=>!mine.has(s.id)&&eventState(s)==="報名中");
-    return `<h2>會員報名</h2><p>${escapeHtml(m.name)}，你已經是會員，不用再填資料。</p>${regd.length?`<div class="notice">✓ 你已報名：<ul class="plain">${regd.map(s=>`<li>${s.session_name?`${escapeHtml(s.session_name)}・`:""}${fmtDate(s.starts_at)}・${escapeHtml(s.location||"")}　<button class="secondary small" data-action="cancel-registration" data-event="${s.id}">取消這場</button></li>`).join("")}</ul></div>`:""}${canPick?`<form id="quickRegisterForm" data-event="${event.id}" style="margin-top:14px"><div class="form-grid">${sessionPicker(sessions,mine)}${planPicker(event)}<button class="big field full" type="submit">報名勾選的場次</button></div></form><p class="muted" style="margin-top:10px">報名後，${remindText()}。</p>`:`<div class="actions" style="margin-top:14px"><a class="button" href="#myevents">查看我的報名資料</a></div>`}`;
+    return `<h2>會員報名</h2><p>${escapeHtml(m.name)}，你已經是會員，不用再填資料。</p>${regd.length?`<div class="notice">✓ 你已報名：<ul class="plain">${regd.map(s=>`<li>${s.session_name?`${escapeHtml(s.session_name)}・`:""}${fmtDate(s.starts_at)}・${escapeHtml(s.location||"")}　<button class="secondary small" data-action="cancel-registration" data-event="${s.id}">取消這場</button></li>`).join("")}</ul></div>`:""}${canPick?`<form id="quickRegisterForm" data-event="${event.id}" style="margin-top:14px"><div class="form-grid">${sessionPicker(sessions,mine)}${planPicker(event)}${installmentPicker(event)}<button class="big field full" type="submit">報名勾選的場次</button></div></form><p class="muted" style="margin-top:10px">報名後，${remindText()}。</p>`:`<div class="actions" style="margin-top:14px"><a class="button" href="#myevents">查看我的報名資料</a></div>`}`;
   }
   if(sessions.length>1) return `<h2>立即報名</h2>${live&&m.loggedOut?`<div class="notice">已經是會員？<button type="button" class="secondary small" data-action="line-login-register">LINE 一鍵登入</button> 或 <a href="#signin">帳號密碼登入</a></div>`:""}${formHtml}`;
   if(m.status==="member"&&m.registered) return `<h2>會員報名</h2><div class="notice">${registeredNotice(event,m.name)}</div><div class="actions" style="margin-top:14px"><a class="button" href="#myevents">查看我的報名資料</a>${cancelCtrl}</div>`;
   if(regBlocked) return `<h2>報名</h2><div class="notice">目前${eventState(event)}，暫停接受報名。</div>`;
   if(m.status==="member"&&feeModeOf(event)==="plans") return `<h2>會員報名</h2>${wlNote}<p>${escapeHtml(m.name)}，你已經是會員，選擇費用方案後送出。</p><form id="planRegisterForm" data-event="${event.id}"><div class="form-grid">${planPicker(event)}<button class="big field full" type="submit">送出報名</button></div></form><p class="muted" style="margin-top:10px">報名後，${remindText()}。</p>`;
-  if(m.status==="member") return `<h2>會員報名</h2>${wlNote}<p>${escapeHtml(m.name)}，你已經是會員，不用再填資料。</p><button class="big" style="width:100%" data-action="quick-register" data-event="${event.id}">一鍵報名</button><p class="muted" style="margin-top:10px">報名後，${remindText()}。</p>`;
+  if(m.status==="member"){ const np=maxInstallments(event);
+    return `<h2>會員報名</h2>${wlNote}<p>${escapeHtml(m.name)}，你已經是會員，不用再填資料。</p>${np>=2?`<div class="form-grid">${installmentPicker(event)}</div>`:""}<button class="big" style="width:100%" data-action="quick-register" data-event="${event.id}">${np>=2?"送出報名":"一鍵報名"}</button><p class="muted" style="margin-top:10px">報名後，${remindText()}。</p>`; }
   return `<h2>立即報名</h2>${live&&m.loggedOut?`<div class="notice">已經是會員？<button type="button" class="secondary small" data-action="line-login-register">LINE 一鍵登入</button> 或 <a href="#signin">帳號密碼登入</a></div>`:""}${formHtml}`;
 }
 async function checkRegisterMember(eventId){
@@ -1621,8 +1641,8 @@ async function refreshEventCounts(){
 async function quickRegister(btn){
   if(!requiredReadsOk()) return;
   const eventId=btn.dataset.event; btn.disabled=true; btn.textContent="報名中…";
-  const data=await memberApi("register",{event_id:eventId}); if(data.pending)return;
-  if(data.error){ btn.disabled=false; btn.textContent="一鍵報名"; return toast(data.error); }
+  const data=await memberApi("register",{event_id:eventId,installments:pickedInstallments(document)}); if(data.pending)return;
+  if(data.error){ btn.disabled=false; btn.textContent=maxInstallments(state.events.find(e=>e.id===eventId)||{})>=2?"送出報名":"一鍵報名"; return toast(data.error); }
   if(data.code==="NOT_MEMBER"){ regMember={eventId,status:"guest"}; return render(); }
   await refreshEventCounts(); regMember={...regMember,registered:true};
   registeredView(eventId,data.already?"你已經報名過了":"報名完成",data.already?null:data.review);
@@ -1648,7 +1668,7 @@ async function quickRegisterMany(form,ids){
   const btn=form.querySelector("button[type=submit]"); btn.disabled=true; btn.textContent="報名中…";
   const results=[];
   for(const id of ids){
-    const data=await memberApi("register",{event_id:id,fee_plan_id:plan?plan.value:null}); if(data.pending)return;
+    const data=await memberApi("register",{event_id:id,fee_plan_id:plan?plan.value:null,installments:pickedInstallments(form)}); if(data.pending)return;
     if(data.code==="NOT_MEMBER"){ regMember={eventId:regMember?.eventId,status:"guest"}; return render(); }
     results.push({id,error:data.error||null});
   }
@@ -1849,7 +1869,7 @@ async function submitRegFormMember(formEl,confirmed){
   // 修改報名二次確認：編輯既有報名、且問卷答案有變更時，先列出「舊 → 新」讓本人確認（避免長者誤改）
   if(!confirmed&&regMember?.registered){ const changes=regEditDiff(event,regMember,payload); if(changes.length) return regEditConfirm(changes); }
   const btn=formEl.querySelector("button[type=submit]"); btn.disabled=true; btn.textContent="送出中…";
-  const data=await memberApi("register_form",{event_id:event.id,...payload,fee_plan_id:plan?plan.value:null}); if(data.pending)return;
+  const data=await memberApi("register_form",{event_id:event.id,...payload,fee_plan_id:plan?plan.value:null,installments:pickedInstallments(formEl)}); if(data.pending)return;
   if(data.error){ btn.disabled=false; btn.textContent=regMember?.registered?"更新報名資料":"送出報名"; return toast(data.error); }
   if(data.code==="NOT_MEMBER"){ regMember={eventId:event.id,status:"guest"}; return render(); }
   await refreshEventCounts();
@@ -2079,6 +2099,7 @@ function demoMemberApi(action,payload){
     if(reg) Object.assign(reg,{attendance_status:"registered",cancelled_at:null,registered_at:new Date().toISOString(),review_status:review});
     else state.registrations.push(reg={id:crypto.randomUUID(),event_id:event.id,contact_id:me.id,attendance_status:"registered",payment_status:"pending",source:"line",registered_at:new Date().toISOString(),cancelled_at:null,review_status:review});
     if(snap) Object.assign(reg,{amount:snap.plan.amount,fee_plan_id:snap.plan.id,fee_plan_name:snap.plan.name}); else registerFeeDemo(reg);
+    reg.installments=Math.min(maxInstallments(event),Math.max(1,Math.floor(Number(payload.installments))||1));
     event.registration_count=state.registrations.filter(r=>r.event_id===event.id&&!r.cancelled_at).length; persist();
     return {ok:true,already:false,name:me.name,eventTitle:event.title,review};
   }
@@ -2149,6 +2170,7 @@ function demoRegisterForm(me,payload){
   if(!reg){ reg={id:crypto.randomUUID(),event_id:event.id,contact_id:me.id,attendance_status:"registered",payment_status:"pending",source:"line",registered_at:now,cancelled_at:null,answers:a.value}; state.registrations.push(reg); if(snap) Object.assign(reg,{amount:snap.plan.amount,fee_plan_id:snap.plan.id,fee_plan_name:snap.plan.name}); else registerFeeDemo(reg); }
   else if(!already){ Object.assign(reg,{attendance_status:"registered",cancelled_at:null,registered_at:now,answers:a.value}); if(snap) Object.assign(reg,{amount:snap.plan.amount,fee_plan_id:snap.plan.id,fee_plan_name:snap.plan.name}); else registerFeeDemo(reg); }
   else reg.answers=a.value;
+  if(!already) reg.installments=Math.min(maxInstallments(event),Math.max(1,Math.floor(Number(payload.installments))||1));
   if(!already) reg.review_status=review;
   me.last_interaction_at=now;
   if(fam.length) reg.group_id=reg.group_id||reg.id;
@@ -2826,6 +2848,7 @@ function feeModeBlock(e,rows){
     <div data-fee="single" ${mode==="single"?"":"hidden"}><div class="form-grid">
       <div class="field"><label>金額（數字，免費填 0）</label><input name="fee_amount" type="number" min="0" max="10000000" value="${e.fee_amount??""}"></div>
       <div class="field"><label>費用說明（補充文字，選填）</label><input name="fee_note" value="${escapeHtml(e.fee_note||"")}"></div>
+      <div class="field full"><label>最多可分幾期（學員報名時可選）</label><select name="max_installments">${[1,2,3,4,5,6].map(i=>`<option value="${i}"${(Number(e.max_installments)||1)===i?" selected":""}>${i===1?"不分期（一次繳清）":`最多分 ${i} 期`}</option>`).join("")}</select><small class="muted">設了期數，學員報名時才會出現分期選項（只適用單一費用、金額大於 0）；例如設「5 期」，學員可選分 1～5 期。</small></div>
     </div></div>
     <div data-fee="plans" ${mode==="plans"?"":"hidden"}>
       <div id="planRows">${plans.map(p=>feePlanRow(p,rows)).join("")}</div>
@@ -2992,6 +3015,8 @@ async function saveEvent(data){
     fee_amount=data.fee_amount===""||data.fee_amount==null?null:Math.max(0,Math.min(10000000,Math.round(Number(data.fee_amount))||0));
     fee_note=(data.fee_note||"").trim()||(fee_amount!=null?feeDisplay({fee_mode:"single",fee_amount}):"免費");
   } else if(feeMode==="plans"){ fee_note="多種方案"; }
+  // 分期繳費：只有單一費用存得到（其他模式一律 1＝不分期）；範圍 1～6
+  const maxInstall=feeMode==="single"?Math.max(1,Math.min(6,Math.floor(Number(document.querySelector("#eventForm [name=max_installments]")?.value)||1))):1;
   // 報名方式（直接／審核）＋候補開關
   const signupMode=document.querySelector("#eventForm [name=signup_mode]:checked")?.value==="review"?"review":"direct";
   const waitlistOn=!!document.querySelector("#eventForm [name=waitlist_on]")?.checked;
@@ -3010,7 +3035,7 @@ async function saveEvent(data){
   // 線上課程連結（報到成功後顯示）：連結要 http/https，其餘（歡迎句／會議ID／密碼）選填
   const onlineUrl=data.online_url?.trim()||null;
   if(onlineUrl&&!/^https?:\/\//i.test(onlineUrl)) return toast("線上課程連結要用 http:// 或 https:// 開頭");
-  const shared={org_id,visibility,shared_org_ids,title:data.title.trim(),theme:data.theme||"",registration_deadline:iso(data.registration_deadline),location:data.location?.trim()||null,fee_mode:feeMode,fee_amount,fee_note,signup_mode:signupMode,waitlist_on:waitlistOn,cancel_needs_review:cancelNeedsReview,unlisted,hide_sessions:hideSessions,single_session_pick:singleSessionPick,online_url:onlineUrl,online_welcome:data.online_welcome?.trim()||null,online_meeting_id:data.online_meeting_id?.trim()||null,online_passcode:data.online_passcode?.trim()||null,done_message:cleanDoneMessage(data.done_message),checkin_enabled:checkinEnabled,checkin_opens_at:checkinOpensAt,checkin_closes_at:checkinClosesAt,checkin_audience_tags:checkinAudience,status:data.status,kind:data.kind==="course"?"course":"event"};
+  const shared={org_id,visibility,shared_org_ids,title:data.title.trim(),theme:data.theme||"",registration_deadline:iso(data.registration_deadline),location:data.location?.trim()||null,fee_mode:feeMode,fee_amount,fee_note,max_installments:maxInstall,signup_mode:signupMode,waitlist_on:waitlistOn,cancel_needs_review:cancelNeedsReview,unlisted,hide_sessions:hideSessions,single_session_pick:singleSessionPick,online_url:onlineUrl,online_welcome:data.online_welcome?.trim()||null,online_meeting_id:data.online_meeting_id?.trim()||null,online_passcode:data.online_passcode?.trim()||null,done_message:cleanDoneMessage(data.done_message),checkin_enabled:checkinEnabled,checkin_opens_at:checkinOpensAt,checkin_closes_at:checkinClosesAt,checkin_audience_tags:checkinAudience,status:data.status,kind:data.kind==="course"?"course":"event"};
   if(feeMode==="plans"&&!readPlansEditor().length) return toast("多種費用方案：請至少新增一個方案，或改回單一費用／免費");
   // 活動 DM／須知圖片（第1區C，最多 8 張）：保留沒被勾「移除」的舊圖，加上新上傳的，取前 8 張；第一張當主圖（image_url）。
   const prevImages=eventImages(before||{});
@@ -3745,6 +3770,8 @@ async function submitRegistration(data,ids,skipReads=false){
   const planEvent=state.events.find(e=>e.id===ids[0]);
   if(planEvent&&feeModeOf(planEvent)==="plans"&&!data.fee_plan) return toast("請選擇費用方案");
   data.fee_plan_id=data.fee_plan||null; delete data.fee_plan;
+  // 分期繳費：把學員選的期數正規化成 1～6（沒選＝1），一路帶給後端存進報名
+  data.installments=Math.min(6,Math.max(1,Math.floor(Number(data.installments))||1));
   // 有問卷的單場活動：先在手機上檢查問卷；資料先放進 data，LINE 登入回來後才不會不見
   const formEvent=ids.length===1&&state.events.find(e=>e.id===ids[0]);
   let regPayload=null;
@@ -3768,7 +3795,7 @@ async function submitRegistration(data,ids,skipReads=false){
   } else { const error=demoRegister(data); if(error) return toast(error); }
   let famNote="";
   if(regPayload){
-    const r=await memberApi("register_form",{event_id:data.event_id,...regPayload,fee_plan_id:data.fee_plan_id||null}); if(r.pending) return;
+    const r=await memberApi("register_form",{event_id:data.event_id,...regPayload,fee_plan_id:data.fee_plan_id||null,installments:data.installments}); if(r.pending) return;
     famNote=r.error?`。報名已完成，但問卷沒有存到（${escapeHtml(r.error)}），請回到活動頁按「修改問卷」補填`:r.family?`，也幫 ${r.family} 位家人報名了`:"";
     await refreshEventCounts();
   }
@@ -3806,6 +3833,7 @@ function demoRegister(data){
     else state.registrations.push({id:crypto.randomUUID(),event_id:data.event_id,contact_id:contact.id,attendance_status:"registered",payment_status:"pending",registered_at:new Date().toISOString(),cancelled_at:null,lead_city:data.lead_city||null,contact_mode:data.contact_mode||null,sleep_issue:data.sleep_issue||null,stress_issue:data.stress_issue||null,weekly_practice_interest:data.weekly_practice_interest==="on",online_trial_interest:data.online_trial_interest==="on",...snsAttribution(data)});
     const newReg=existing||state.registrations[state.registrations.length-1];
     if(snap) Object.assign(newReg,{amount:snap.plan.amount,fee_plan_id:snap.plan.id,fee_plan_name:snap.plan.name}); else registerFeeDemo(newReg);
+    newReg.installments=Math.min(maxInstallments(e),Math.max(1,Math.floor(Number(data.installments))||1));
     e.registration_count++;
     return null;
 }

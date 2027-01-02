@@ -553,6 +553,23 @@ export function feeDisplay(event) {
   return String(event?.fee_note || "免費").trim() || "免費";
 }
 
+// 分期繳費：這個活動最多可分幾期（學員報名時可選 1～N）。只有「單一費用」且金額 > 0 才可分期；
+// 後台設 max_installments（2～6），沒設或 < 2 一律回 1（＝不分期）。回傳上限 6。
+export function maxInstallments(event) {
+  if (feeModeOf(event) !== "single") return 1;
+  const amt = feeAmount(event);
+  if (!(amt > 0)) return 1;
+  const n = Math.floor(Number(event?.max_installments));
+  return Number.isFinite(n) && n >= 2 ? Math.min(6, n) : 1;
+}
+
+// 每期金額（顯示用）：總額 ÷ 期數，無條件進位（確保加總 ≥ 原價，最後一期自行吸收差額）。
+export function installmentEach(amount, n) {
+  const a = Math.max(0, Math.round(Number(amount) || 0));
+  const k = Math.max(1, Math.floor(Number(n) || 1));
+  return Math.ceil(a / k);
+}
+
 // 一個活動（場次）可選的費用方案：同一系列（series_id；單場用活動 id）、啟用中、適用這個場次（session_ids 空＝全部）。
 export function plansForEvent(plans, event) {
   if (!event) return [];
